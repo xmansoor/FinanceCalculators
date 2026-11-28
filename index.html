@@ -141,7 +141,7 @@ function renderForm(){
   ${rfLive()}
   ${field('Equity risk premium (%)','erp','0.05','Mature market premium')}
   ${erpLive()}
-  ${field('Country or other premium (%)','crp','0.05','Only if a market participant would price it and the cash flows do not already reflect it')}
+  ${field('Country or other premium (%)','crp','0.05','Only if a market participant would price it and the cash flows do not already reflect it '+helpBtn('crp'))}${helpBox('crp')}${crpLive()}
  </div>
  <div class="card"><h2>Target capital structure and tax</h2>
   ${field('Debt weight, D/(D+E) (%)','wd','1','Market participant target, such as the peer median')}
@@ -387,6 +387,28 @@ document.addEventListener('click',async e=>{
  }catch(x){msg=(x===1?'The data feed answered but had no premium in it.':typeof x==='number'&&x>1?'The data feed returned an error (HTTP '+x+').':'Could not reach the data feed.')+' Type the premium in yourself, or try again later.'}
  const n=document.getElementById('erpMsg');if(n)n.textContent=msg;
 });
+const HELP={crp:`<b>Country risk premium</b><br>An extra return on equity for risk tied to the country where the cash flows arise, such as sovereign default risk or political and currency instability. It is not part of basic CAPM (risk-free rate + beta x equity risk premium), so leaving it at 0 gives plain CAPM.<br><br><b>Is it required?</b> No. For mainly UK or US cash flows many practitioners use none. Add it where there is real exposure to higher-risk countries, and avoid counting the same risk twice if your cash flows already include it: IAS 36 (Appendix A) says the discount rate should not double count risks already reflected in the cash flows.<br><br><b>Where the figure comes from.</b> The button reads Aswath Damodaran's country risk table (NYU Stern). It shows the Moody's rating, the default spread and the volatility-adjusted premium for the country you pick. The table is dated (shown after you click) and his mid-year Excel updates are not read, so check it is current enough. <a href="https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/ctryprem.html" target="_blank" rel="noopener">Open the source table</a><br><br><b>How it is used here.</b> It is added to the cost of equity as a flat amount: Ke = Rf + beta x ERP + country premium.`};
+const helpBtn=k=>`<button type="button" class="q" data-help="${k}" aria-expanded="false" aria-controls="help-${k}" aria-label="What is this?" style="padding:0 7px;border-radius:50%;font-size:12px;line-height:18px;margin-left:6px">?</button>`;
+const helpBox=k=>`<div class="flag" id="help-${k}" hidden style="margin:0 0 10px">${HELP[k]}</div>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-help]');if(!b)return;const x=document.getElementById('help-'+b.dataset.help);if(!x)return;x.hidden=!x.hidden;b.setAttribute('aria-expanded',String(!x.hidden))});
+let CRPD=null,CRPC='United Kingdom',CRPM='crp';
+function crpLive(){const o=(a,sel)=>a.map(([v,l])=>`<option value="${v}"${v===sel?' selected':''}>${l}</option>`).join('');return `<div class="src" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;margin-top:-6px"><select id="crpCty" aria-label="Country for country premium">${o([['United Kingdom','United Kingdom'],['United States','United States']],CRPC)}</select><select id="crpMeas" aria-label="Country premium measure">${o([['crp','Volatility-adjusted'],['spread','Default spread only']],CRPM)}</select><button id="crpGo">Use country premium</button></div><div id="crpMsg" class="note" style="margin:-6px 0 10px" aria-live="polite"></div>`}
+document.addEventListener('change',e=>{if(e.target.id==='crpCty')CRPC=e.target.value;if(e.target.id==='crpMeas')CRPM=e.target.value});
+document.addEventListener('click',async e=>{
+ if(e.target.id!=='crpGo')return;
+ const m=document.getElementById('crpMsg');m.textContent='Fetching...';
+ let msg='';
+ try{
+  if(!CRPD){const r=await fetch('/api/crp');if(!r.ok)throw r.status||0;CRPD=await r.json();setTimeout(()=>{CRPD=null},600000)}
+  const row=(CRPD.countries||[]).find(x=>x.country===CRPC),v=row&&(CRPM==='spread'?row.spread:row.crp);
+  if(typeof v!=='number')throw 1;
+  const c=C();c.crp=v;c.src=c.src||{};c.src.crp={s:CRPD.source+': '+row.country+', Moody\'s '+row.rating+', '+(CRPM==='spread'?'default spread only':'volatility-adjusted premium'),d:CRPD.asOf};
+  renderForm();renderOut();save();
+  msg='Set to '+v.toFixed(2)+'% ('+row.country+', rated '+row.rating+'). Table dated '+CRPD.asOf+'. '+CRPD.note+' Check it is the right country for where the cash flows arise.';
+ }catch(x){msg=(x===1?'The data feed answered but had no row for that country.':typeof x==='number'&&x>1?'The data feed returned an error (HTTP '+x+').':'Could not reach the data feed.')+' Type the premium in yourself, or try again later.'}
+ const n=document.getElementById('crpMsg');if(n)n.textContent=msg;
+});
+
 /* ---------- PDF export (Abacus Labs report) ---------- */
 let LASTFL=[];
 const EXO={inp:true,calc:true,peers:true,tax:true,sens:true,src:true,flags:true};
