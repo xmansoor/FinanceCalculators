@@ -152,7 +152,6 @@ function renderForm(){
   ${field('Terminal growth rate (%)','g','0.1','Long-run nominal growth after the forecast period')}
   <p class="note">Checked against the discount rate for the basis chosen at the top of the page, and again against the sensitivity sliders.</p>
  </div>
- <div class="card"><h2>Find similar companies</h2><p class="note" style="margin-top:0">Answer what you can. Claude uses your answers to suggest comparable listed companies with approximate debt, equity, beta and tax rate, plus equity and country risk premiums. Claude cannot look up live data, so every figure is an unverified estimate until you check it.</p>${Q.map(([k,l])=>`<div class="row" style="grid-template-columns:1fr"><label>${l}<input data-q="${k}" value="${esc(c.q[k]||'')}"></label></div>`).join('')}<div class="actions"><button id="suggest">Suggest peers and premiums</button><button id="stop" hidden>Stop</button></div><div id="sugOut" aria-live="polite"></div><details><summary>Paste peer data from your own source</summary><textarea id="paste" aria-label="Peer rows" placeholder="Name, levered beta, debt, equity value, tax %"></textarea><div class="actions"><button id="imp">Import rows</button></div></details><details><summary>Where to get each figure</summary><p class="note">Debt: borrowings and lease liabilities in the latest annual report, with the fair value note. Equity: share price × shares outstanding at the valuation date. Beta: regression against the local index (for example 5 years monthly or 2 years weekly) from a data terminal, or published industry betas. Tax: the marginal statutory rate. Equity and country risk premiums: Damodaran's published tables, Kroll or PwC.</p></details></div>
  <div class="card"><h2>Equity beta</h2>
   <div class="row" style="grid-template-columns:1fr 210px"><label>Source</label><select data-k="betaMode"><option value="peers" ${c.betaMode==='peers'?'selected':''}>Peer set</option><option value="industry" ${c.betaMode==='industry'?'selected':''}>Industry benchmark</option><option value="direct" ${c.betaMode==='direct'?'selected':''}>Direct equity beta</option></select></div>
   <div id="betaBody">${betaBody()}</div>
@@ -243,7 +242,7 @@ document.addEventListener('click',e=>{
  else if(t.dataset.del!==undefined){C().peers.splice(+t.dataset.del,1);document.getElementById('betaBody').innerHTML=betaBody();renderOut();save()}
 });
 /* ---------- Industry benchmark beta (Damodaran, live) ---------- */
-const IND={},INDL={},INDE={},INDR={us:'US companies',global:'Global companies'};
+const IND={},INDL={},INDE={},INDR={us:'US companies',global:'Global companies',europe:'Europe (includes UK)',japan:'Japan',ausnzcan:'Australia, NZ and Canada',emerging:'Emerging markets'};
 const indPick=x=>({name:x.name,n:x.n,b:x.beta,de:x.de,etr:x.etr,u:x.unlev,uc:x.unlevCash});
 const indBlank={name:'',n:'',b:0,de:0,etr:0,u:0,uc:0};
 function indBu(c){const rs=(c.ind.rows||[]).filter(x=>+x.w>0&&x.u>0),sw=rs.reduce((s,x)=>s+x.w,0);return sw>0?rs.reduce((s,x)=>s+x.w*(c.ind.cash?x.uc:x.u),0)/sw:NaN}
@@ -267,7 +266,7 @@ async function indLoad(){
  if(c.betaMode!=='industry'||INDL[reg])return;
  if(IND[reg]){indApply();return}
  INDL[reg]=1;delete INDE[reg];
- try{const r=await fetch('/api/betas?region='+reg);if(!r.ok)throw r.status||0;const j=await r.json();if(!j||!Array.isArray(j.industries)||!j.industries.length)throw 1;IND[reg]=j;setTimeout(()=>{delete IND[reg]},21600000)}
+ try{const r=await fetch((reg==='us'||reg==='global'?'/api/betas?region=':'/api/betasx?region=')+reg);if(!r.ok)throw r.status||0;const j=await r.json();if(!j||!Array.isArray(j.industries)||!j.industries.length)throw 1;IND[reg]=j;setTimeout(()=>{delete IND[reg]},21600000)}
  catch(x){INDE[reg]=(x===1?'The data feed answered but had no industry table in it.':typeof x==='number'&&x>1?'The data feed returned an error (HTTP '+x+').':'Could not reach the data feed.')+' You can still use a peer set or type a beta in yourself.'}
  INDL[reg]=0;indApply();
 }
@@ -409,7 +408,7 @@ document.addEventListener('click',async e=>{
  const n=document.getElementById('crpMsg');if(n)n.textContent=msg;
 });
 
-/* ---------- PDF export (Abacus Labs report) ---------- */
+/* ---------- PDF export (Finance Quant Calc report) ---------- */
 let LASTFL=[];
 const EXO={inp:true,calc:true,peers:true,tax:true,sens:true,src:true,flags:true};
 const EXL=[['inp','Inputs and assumptions'],['calc','Calculation steps'],['peers','Peer set and beta'],['tax','Tax rate detail'],['sens','Sensitivity analysis'],['src','Sources'],['flags','Warnings and notes']];
@@ -430,7 +429,7 @@ function buildPdf(){
  const PW=595,PH=842,M=48,W=PW-2*M,TEAL=[11,110,92],INK=[18,36,31],MUT=[93,109,104],LN=[214,221,218],SOFT=[246,248,247],AMB=[194,133,26];
  let y=0;
  const col=a=>doc.setTextColor(a[0],a[1],a[2]);
- const top=()=>{doc.setFillColor(TEAL[0],TEAL[1],TEAL[2]);doc.rect(0,0,PW,54,'F');doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(255,255,255);doc.text('Abacus Labs',M,34);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('WACC calculator report',PW-M,34,{align:'right'});y=86};
+ const top=()=>{doc.setFillColor(TEAL[0],TEAL[1],TEAL[2]);doc.rect(0,0,PW,54,'F');doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(255,255,255);doc.text('Finance Quant Calc',M,34);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('WACC calculator report',PW-M,34,{align:'right'});y=86};
  const need=h=>{if(y+h>PH-60){doc.addPage();top()}};
  const rule=(w,c2)=>{doc.setDrawColor(c2[0],c2[1],c2[2]);doc.setLineWidth(w);doc.line(M,y,PW-M,y)};
  const H=t=>{need(48);y+=8;doc.setFont('helvetica','bold');doc.setFontSize(12);col(TEAL);doc.text(PT(t),M,y);y+=6;rule(.8,LN);y+=16};
@@ -491,9 +490,9 @@ function buildPdf(){
   if(LASTFL.length)LASTFL.forEach(t=>P('- '+t,{g:2}));else P('No warnings raised.');
   y+=4;P('Cost of equity = Rf + beta x ERP + premium. WACC = E/V x Ke + D/V x Kd x (1 - t). Figures come from the inputs entered above; verify each against its source before relying on this report.',{c:MUT,s:8.5})}
  const n=doc.getNumberOfPages();
- for(let i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(LN[0],LN[1],LN[2]);doc.setLineWidth(.5);doc.line(M,PH-42,PW-M,PH-42);doc.setFont('helvetica','normal');doc.setFontSize(8);col(MUT);doc.text('Abacus Labs',M,PH-28);doc.text('Page '+i+' of '+n,PW-M,PH-28,{align:'right'})}
+ for(let i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(LN[0],LN[1],LN[2]);doc.setLineWidth(.5);doc.line(M,PH-42,PW-M,PH-42);doc.setFont('helvetica','normal');doc.setFontSize(8);col(MUT);doc.text('Finance Quant Calc',M,PH-28);doc.text('Page '+i+' of '+n,PW-M,PH-28,{align:'right'})}
  const slug=String(c.name).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'company';
- doc.save('Abacus-Labs-WACC-'+slug+'-'+new Date().toISOString().slice(0,10)+'.pdf');
+ doc.save('Finance-Quant-Calc-WACC-'+slug+'-'+new Date().toISOString().slice(0,10)+'.pdf');
 }
 all();
 </script><script src="signin.js"></script>
