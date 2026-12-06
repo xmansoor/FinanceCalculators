@@ -1,0 +1,43 @@
+/* FinQuant Labs shared theme for all calculator pages. Load after the page's own <style>. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+:root:root{--bg:#050914;--card:rgba(14,22,46,.72);--ink:#eef2ff;--mut:#9aa8c9;--line:rgba(88,118,210,.28);--eq:#6fa0ff;--db:#22d3ee;--warn:#ffb86b;--bad:#ff8a80;--soft:rgba(88,118,210,.13);--blue:#2f6bff;--violet:#8b5cf6;color-scheme:dark}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(900px 520px at 78% 0,#0f2260 0,transparent 62%),radial-gradient(700px 400px at 0 60%,#0b1a4a 0,transparent 60%),#050914;background-attachment:fixed;min-height:100vh}
+main{padding-top:30px}
+h1{font-size:30px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:16px}
+.card{background:var(--card);border-radius:14px;padding:18px 20px;backdrop-filter:blur(6px);transition:border-color .25s,box-shadow .25s}
+.card:hover{border-color:rgba(111,160,255,.5)}
+.tab,button{border-radius:10px;background:rgba(14,22,46,.8);transition:border-color .2s,background .2s,transform .2s,box-shadow .2s}
+.tab:hover,button:hover{border-color:#6fa0ff;background:rgba(47,107,255,.14)}
+button:active{transform:translateY(1px)}
+.tab[aria-selected="true"],.tab[aria-checked="true"],.tab[aria-current="page"]{background:linear-gradient(135deg,#2f6bff,#8b5cf6);color:#fff;border-color:transparent;box-shadow:0 6px 20px rgba(47,107,255,.3)}
+input,select,textarea{background:rgba(5,9,20,.6);border-radius:10px;transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#4a7dff;box-shadow:0 0 0 3px rgba(47,107,255,.2)}
+select option{background:#0b1230;color:#eef2ff}
+.big{background:linear-gradient(90deg,#8fb4ff,#a98bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bar{border-radius:8px}
+.sres div,.flag{border-radius:10px}
+.tbl tr[data-i]:hover{background:rgba(47,107,255,.1)}
+::-webkit-scrollbar{height:10px;width:10px}::-webkit-scrollbar-thumb{background:#223468;border-radius:8px}
+/* shared header */
+.fq-hd{position:sticky;top:0;z-index:50;background:rgba(5,9,20,.82);backdrop-filter:blur(12px);border-bottom:1px solid rgba(88,118,210,.18);transition:background .3s,box-shadow .3s}
+.fq-hd.solid{background:rgba(5,9,20,.96);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.fq-bar{max-width:1280px;margin:0 auto;padding:0 28px;display:flex;align-items:center;gap:30px;height:70px}
+.fq-logo{display:flex;align-items:center;gap:12px;text-decoration:none;line-height:1.15;color:#eef2ff}
+.fq-logo b{display:block;font-size:20px;font-weight:700}
+.fq-logo small{display:block;color:#9aa8c9;font-size:11.5px}
+.fq-nav{display:flex;gap:26px;font-size:14.5px;font-weight:500;margin-left:6px}
+.fq-nav a{text-decoration:none;color:#c9d3ee;padding:24px 0;border-bottom:2px solid transparent;transition:color .2s}
+.fq-nav a:hover,.fq-nav a.on{color:#fff}
+.fq-nav a.on{border-image:linear-gradient(90deg,#2f6bff,#8b5cf6) 1}
+.fq-cta{margin-left:auto;text-decoration:none;font-weight:600;font-size:14.5px;padding:11px 20px;border-radius:11px;background:#2f6bff;color:#fff;transition:filter .2s,transform .2s,box-shadow .2s}
+.fq-cta:hover{filter:brightness(1.12);transform:translateY(-1px);box-shadow:0 8px 24px rgba(79,110,255,.4)}
+.fq-menu{display:none;width:42px;height:42px;padding:0;align-items:center;justify-content:center}
+.fq-menu svg{width:22px;height:22px;fill:none;stroke:#eef2ff;stroke-width:1.8;stroke-linecap:round}
+@media (max-width:900px){
+ .fq-bar{gap:12px;padding:0 16px}.fq-logo small{display:none}.fq-cta{white-space:nowrap;padding:10px 14px}
+ .fq-menu{display:inline-flex}
+ .fq-nav{display:none;position:absolute;left:0;right:0;top:70px;flex-direction:column;gap:0;margin:0;background:rgba(5,9,20,.97);padding:6px 20px 14px;border-bottom:1px solid rgba(88,118,210,.28)}
+ .fq-nav.open{display:flex}.fq-nav a{padding:14px 0;border-bottom:0}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
