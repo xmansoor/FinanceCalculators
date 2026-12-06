@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>About | FinQuant Labs</title>
+<meta name="description" content="About FinQuant Labs: calculators for accountants and auditors that show their working.">
+<style>
+:root{--bg:#050914;--card:#16211e;--ink:#e6eeeb;--mut:#93a39d;--line:#2a3833;--eq:#3fc2a6;--warn:#9a5b00;--soft:#f6f8f7;box-sizing:border-box}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 40px}
+h1,h2,h3{margin:0}
+</style>
+<link rel="stylesheet" href="site.css">
+<script src="site.js" data-active="none" defer></script>
+</head>
+<body><main class="doc">
+<div class="docwrap"><aside class="side" aria-label="Contents"><b>Contents</b><div class="secs"><a href="#who-builds-this">Who builds this</a><a href="#what-we-believe">What we believe</a><a href="#what-is-available-now">What is available now</a><a href="#what-is-coming">What is coming</a><a href="#where-the-data-comes-from">Where the data comes from</a><a href="#get-in-touch">Get in touch</a></div><hr><b>Other pages</b><div class="oth"><a href="terms.html">Terms of use</a><a href="privacy.html">Privacy notice</a></div></aside>
+<article>
+<h1>About FinQuant Labs</h1>
+<p class="lead">FinQuant Labs builds calculators for accountants, auditors and finance teams. Each one shows its working, records where its inputs came from, and leaves the judgement with you.</p>
+<p class="upd">Last updated: 6 December 2026</p>
+
+<h2 id="who-builds-this">Who builds this</h2>
+<p>FinQuant Labs is built by a chartered accountant with an audit background. The calculators started as the working papers I kept rebuilding in spreadsheets: discount rates for impairment reviews, borrowing rates for leases, effective interest rates for loans. They were slow to build, hard to review, and easy to get subtly wrong. This site turns them into tools that are quick to use and easy to check.</p>
+<p>It is an independent project. It is not part of any accounting firm, and it is not endorsed by any standard setter, data provider or professional body.</p>
+
+<h2 id="what-we-believe">What we believe</h2>
+<div class="cards">
+ <div><h3>Show the working</h3><p>You can see how every figure is built, from the inputs through to the result, so a reviewer can follow it.</p></div>
+ <div><h3>Record the source</h3><p>Where an input comes from a published source, the tool records the source and the date. Where it is a judgement, it says so.</p></div>
+ <div><h3>Judgement stays with you</h3><p>Every figure can be overtyped. Warnings flag unusual inputs. The tool never decides for you what is reasonable for your client.</p></div>
+ <div><h3>Honest about limits</h3><p>Starting values are placeholders, not market data. Each calculator lists what it does not cover.</p></div>
+</div>
+
+<h2 id="what-is-available-now">What is available now</h2>
+<ul>
+ <li><b>WACC calculator.</b> Builds a market participant discount rate, with live risk-free rates for the UK and US, Damodaran equity risk premiums, country risk premiums and industry betas, sensitivity sliders, and PDF, Excel and Word exports.</li>
+ <li><b>IBR calculator.</b> Suggests an incremental borrowing rate for IFRS 16 leases from a risk-free rate, a credit spread and adjustments for security, residual value risk and payment profile.</li>
+ <li><b>EIR calculator.</b> Finds the effective interest rate for a loan, bond or lease with fees, and builds the amortised cost schedule and journal entries (IFRS 9).</li>
+</ul>
+
+<h2 id="what-is-coming">What is coming</h2>
+<ul>
+ <li><b>Share option valuation</b> for IFRS 2 share-based payments, which is in development.</li>
+ <li><b>AI Assistant</b>, which is not live yet. The aim is plain-language help with methods and inputs, with sources shown. The search box on the homepage today matches keywords only and does not use AI.</li>
+</ul>
+<p>Plans change. Nothing in this section is a promise of a feature or a date.</p>
+
+<h2 id="where-the-data-comes-from">Where the data comes from</h2>
+<p>Live and reference data comes from third parties: the Bank of England (UK gilt yields), the US Department of the Treasury (par yield curve), and Professor Aswath Damodaran at NYU Stern (equity risk premiums, country risk premiums, default spreads and industry betas). We do not own this data, we do not check it, and it can be delayed, revised or withdrawn. Always confirm figures against the original source before relying on them. See the <a href="terms.html#data">terms of use</a> for the full position.</p>
+
+<div class="key"><b>What this site is not</b>
+<p>FinQuant Labs is not an audit, valuation, tax, legal or investment service. It does not give advice. It does not replace professional judgement, the applicable accounting standard, or your firm's methodology and review process. Read the <a href="terms.html">terms of use</a> before relying on any result.</p></div>
+
+<h2 id="get-in-touch">Get in touch</h2>
+<p>Found an error, want a new calculator, or disagree with a method? Please tell us using the <a href="wacc.html#fb">feedback form</a> on the WACC calculator. Every message is read. If you would like a reply, leave an email address.</p>
+<p>Related: <a href="terms.html">Terms of use</a> &middot; <a href="privacy.html">Privacy notice</a></p>
+</article></div>
+</main>
+<script>
+(function(){var L=[].slice.call(document.querySelectorAll('.side .secs a')),H=L.map(function(a){return document.getElementById(a.getAttribute('href').slice(1))});
+function spy(){var y=window.scrollY+130,k=0;H.forEach(function(h,i){if(h&&h.getBoundingClientRect().top+window.scrollY<=y)k=i});
+if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-4)k=H.length-1;
+L.forEach(function(a,i){a.classList.toggle('on',i===k)});var on=L[k];if(on&&window.innerWidth>900){var sd=on.closest('.side'),r=on.getBoundingClientRect(),sr=sd.getBoundingClientRect();if(r.top<sr.top+40||r.bottom>sr.bottom-20)sd.scrollTop+=r.top-sr.top-80}}
+var sd0=document.querySelector('.side'),hd0=sd0&&sd0.querySelector('b');if(hd0){hd0.setAttribute('role','button');hd0.setAttribute('tabindex','0');hd0.addEventListener('click',function(){sd0.classList.toggle('open')});hd0.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();sd0.classList.toggle('open')}});L.forEach(function(a){a.addEventListener('click',function(){if(window.innerWidth<=900)sd0.classList.remove('open')})})}
+window.addEventListener('scroll',spy,{passive:true});window.addEventListener('resize',spy);spy()})();
+</script>
+</body></html>
