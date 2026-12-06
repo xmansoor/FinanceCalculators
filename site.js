@@ -1,15 +1,20 @@
 /* FinQuant Labs shared header for all calculator pages. Add: <script src="site.js" defer></script> */
 (function () {
+  var cs = document.currentScript, none = cs && cs.getAttribute('data-active') === 'none';
   var h = document.createElement('header');
   h.className = 'fq-hd';
   h.innerHTML =
     '<div class="fq-bar">' +
     '<a class="fq-logo" href="index.html" aria-label="FinQuant Labs home"><svg width="34" height="34" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="15" width="6" height="12" rx="2" fill="#3b82f6"/><rect x="12" y="9" width="6" height="18" rx="2" fill="#6b8cf6"/><rect x="21" y="3" width="6" height="24" rx="2" fill="#8b5cf6"/></svg><span><b>FinQuant Labs</b><small>Calculators that show their working</small></span></a>' +
-    '<nav class="fq-nav" id="fqnav" aria-label="Main"><a href="index.html">Home</a><a class="on" href="index.html#calculators" aria-current="page">Calculators</a><a href="index.html#assistant">AI Assistant</a><a href="index.html#pricing">Pricing</a><a href="index.html#resources">Resources</a></nav>' +
+    '<nav class="fq-nav" id="fqnav" aria-label="Main"><a href="index.html">Home</a><a '+(none?'':'class="on" aria-current="page" ')+'href="index.html#calculators">Calculators</a><a href="index.html#assistant">AI Assistant</a><a href="index.html#pricing">Pricing</a><a href="index.html#resources">Resources</a></nav>' +
     '<a class="fq-cta" href="wacc.html">Get Started</a>' +
     '<button class="fq-menu" id="fqmenu" type="button" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>' +
     '</div>';
   document.body.insertBefore(h, document.body.firstChild);
+  var f = document.createElement('footer');
+  f.className = 'fq-ft';
+  f.innerHTML = '<div class="fq-ftin"><p>&copy; ' + new Date().getFullYear() + ' FinQuant Labs. All rights reserved. Calculators support professional judgement and are not advice. Verify inputs against their sources.</p><p class="fq-fl"><a href="about.html">About</a><a href="terms.html">Terms of use</a><a href="privacy.html">Privacy</a><a href="wacc.html#fb">Feedback</a></p></div>';
+  document.body.appendChild(f);
   var nav = document.getElementById('fqnav'), b = document.getElementById('fqmenu');
   b.addEventListener('click', function () { var o = nav.classList.toggle('open'); b.setAttribute('aria-expanded', o ? 'true' : 'false'); });
   window.addEventListener('scroll', function () { h.classList.toggle('solid', window.scrollY > 10); }, { passive: true });
