@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FinQuant Labs: financial modelling and valuation calculators</title>
+<meta name="description" content="WACC, IBR and EIR calculators for accountants, with live market data, a source recorded for every input, and PDF, Excel and Word exports.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--bg:#050914;--panel:rgba(14,22,46,.72);--line:rgba(88,118,210,.28);--ink:#eef2ff;--mut:#9aa8c9;--blue:#2f6bff;--violet:#8b5cf6;--cyan:#22d3ee}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(900px 520px at 78% 8%,#0f2260 0,transparent 62%),radial-gradient(700px 400px at 5% 60%,#0b1a4a 0,transparent 60%),var(--bg);padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+a{color:inherit}:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1280px;margin:0 auto;padding:0 28px}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{position:sticky;top:0;z-index:9;background:rgba(5,9,20,.82);backdrop-filter:blur(12px);border-bottom:1px solid rgba(88,118,210,.18)}
+.bar{display:flex;align-items:center;gap:30px;height:70px}
+.logo{display:flex;align-items:center;gap:12px;text-decoration:none;line-height:1.15}
+.logo b{display:block;font-size:20px;font-weight:700}.logo small{display:block;color:var(--mut);font-size:11.5px}
+nav{display:flex;gap:26px;font-size:14.5px;font-weight:500;position:relative}nav a{text-decoration:none;color:#c9d3ee;padding:24px 0;transition:color .2s}nav a:hover,nav a.on{color:#fff}.ink{position:absolute;bottom:0;left:0;width:0;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--blue),var(--violet));transition:left .4s cubic-bezier(.2,.7,.2,1),width .4s cubic-bezier(.2,.7,.2,1)}
+.srch{margin-left:auto;width:250px;position:relative}.srch input{width:100%;font:inherit;font-size:14px;color:var(--ink);background:rgba(14,22,46,.8);border:1px solid var(--line);border-radius:12px;padding:10px 14px 10px 38px}.srch svg{position:absolute;left:12px;top:11px;width:18px;height:18px;color:var(--mut)}
+input::placeholder,textarea::placeholder{color:#6f7da3}
+.btn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font:inherit;font-weight:600;font-size:14.5px;padding:11px 20px;border-radius:11px;background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff;border:0;cursor:pointer}.btn:hover{filter:brightness(1.12)}
+.btn.sol{background:var(--blue)}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:12px;align-items:center;padding:46px 0 26px}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:rgba(14,22,46,.8);color:#7fa6ff;font-size:12.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:7px 14px;border-radius:99px;margin-bottom:22px}.pill .ic{width:16px;height:16px}
+h1{font-size:clamp(34px,4.4vw,57px);line-height:1.05;margin:0 0 20px;font-weight:800;letter-spacing:-.025em}
+h1 span{background:linear-gradient(90deg,#4a7dff,#a073ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{color:#b2bedb;font-size:18px;max-width:52ch;margin:0 0 26px}
+.ask{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;max-width:640px}
+.ask header{all:unset}.ask .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-weight:600}.ask .top span{display:flex;align-items:center;gap:10px}.ask .top .ic{color:#7fa6ff}
+.ask .top button{background:none;border:0;color:var(--mut);font:inherit;font-size:14px;font-weight:400;cursor:pointer}
+.box{position:relative;background:rgba(5,9,20,.7);border:1px solid var(--line);border-radius:12px}
+.box textarea{width:100%;min-height:96px;resize:none;font:inherit;font-size:15px;color:var(--ink);background:transparent;border:0;padding:14px 16px 52px}
+.box .btn{position:absolute;right:10px;bottom:10px}
+.msg{color:#ffb86b;font-size:13.5px;margin:10px 2px 0;min-height:1em}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.chips a{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;text-decoration:none;color:#c9d3ee;border:1px solid var(--line);background:rgba(14,22,46,.6);border-radius:99px;padding:8px 16px}.chips a:hover{border-color:var(--blue)}.chips .ic{width:16px;height:16px;color:#7fa6ff}
+.vis{position:relative;aspect-ratio:1/.92}
+#globe{position:absolute;left:8%;top:0;width:84%;height:100%}
+.fl{position:absolute;background:rgba(10,17,38,.88);border:1px solid var(--line);border-radius:14px;padding:12px 15px;display:flex;gap:12px;align-items:center;font-size:12.5px;color:var(--mut);box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.fl b{display:block;color:var(--ink);font-size:13.5px}.fl i{display:block;font-style:normal;color:#6fa0ff;font-size:19px;font-weight:700}.fl .ic{color:#5ff0d3;width:26px;height:26px}
+.f1{left:7%;top:4%}.f2{left:-2%;top:38%}.f3{right:-1%;top:7%}.f4{right:-2%;top:42%}
+.tbl{right:14%;bottom:7%;display:block;width:200px;font-size:13px}.tbl b{margin-bottom:6px}.tbl div{display:flex;justify-content:space-between;padding:2px 0}.tbl div span:last-child{color:#6fa0ff;font-weight:600}.tbl small{display:block;color:#5f6d93;font-size:11px;margin-top:6px}
+.chart{left:11%;bottom:6%;width:120px;padding:10px}
+.hand{position:absolute;right:0;bottom:-2%;transform:rotate(-8deg);font:italic 600 22px/1.15 "Segoe Script","Brush Script MT","Snell Roundhand",cursive;color:#6b8cf6}
+.quad{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:16px 0 18px}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;gap:16px}
+.tile{width:54px;height:54px;border-radius:14px;display:grid;place-items:center;flex:none;background:rgba(47,107,255,.18);color:#7fa6ff}
+.q:nth-child(2) .tile{background:rgba(34,211,238,.14);color:#5ff0d3}.q:nth-child(3) .tile{background:rgba(52,211,153,.14);color:#4fe3a8}.q:nth-child(4) .tile{background:rgba(139,92,246,.2);color:#b69cff}
+.q h3{margin:2px 0 4px;font-size:17px}.q p{margin:0 0 10px;color:var(--mut);font-size:14px}.q a{color:#6fa0ff;font-size:14px;font-weight:500;text-decoration:none}.q a:hover{text-decoration:underline}
+.strip{display:grid;grid-template-columns:repeat(4,1fr) 1.3fr;border:1px solid var(--line);border-radius:16px;background:var(--panel);margin-bottom:26px}
+.st{display:flex;gap:14px;align-items:center;padding:20px 22px;border-right:1px solid var(--line)}.st .ic{width:34px;height:34px;color:#6fa0ff}
+.st b{display:block;font-size:19px;line-height:1.2}.st small{color:var(--mut);font-size:13px}
+.say{padding:20px 24px;color:#c9d3ee;font-style:italic;font-size:15px;align-self:center}.say small{display:block;font-style:normal;color:var(--mut);margin-top:4px}
+.made{display:flex;align-items:center;gap:34px;flex-wrap:wrap;color:#c9d3ee;padding:6px 0 18px;font-size:15px}.made>span:first-child{color:var(--ink);font-weight:500;margin-right:auto}.made span{display:flex;align-items:center;gap:10px}.made .ic{color:#7fa6ff}
+section{padding:44px 0;border-top:1px solid rgba(88,118,210,.16)}
+h2{font-size:28px;margin:0 0 8px;letter-spacing:-.015em}.sub{color:var(--mut);margin:0 0 24px;max-width:62ch}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.tool{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}.tool h3{margin:0 0 6px;font-size:18px}.tool p{margin:0 0 12px;color:var(--mut);font-size:14.5px}.tool a{color:#6fa0ff;font-weight:600;font-size:14.5px;text-decoration:none}
+.tool.soon{border-style:dashed;background:transparent}.tool.soon h3{color:var(--mut)}
+.none{display:none;color:var(--mut);margin-top:14px}
+.how{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}.how div{padding:24px}.how div+div{border-left:1px solid var(--line)}.how h3{margin:0 0 6px;font-size:18px}.how p{margin:0;color:var(--mut);font-size:14.5px}
+footer{border-top:1px solid rgba(88,118,210,.16);padding:24px 0 40px;color:#6f7da3;font-size:13.5px}
+@media (max-width:1060px){.quad,.tools{grid-template-columns:repeat(2,1fr)}.strip{grid-template-columns:repeat(2,1fr)}.say{grid-column:1/-1}.st{border-bottom:1px solid var(--line)}}
+@media (max-width:900px){.srch{display:none}.bar{justify-content:space-between}header .menu{display:inline-flex}nav{display:none;position:absolute;left:0;right:0;top:70px;flex-direction:column;gap:0;background:rgba(5,9,20,.97);padding:6px 28px 14px;border-bottom:1px solid var(--line)}nav.open{display:flex}nav a{padding:14px 0}.ink{display:none}.hero{grid-template-columns:1fr}.vis{aspect-ratio:auto;display:grid;grid-template-columns:1fr 1fr;gap:10px}#globe{position:static;grid-column:1/-1;width:100%;height:auto;aspect-ratio:1/.9}.fl,.tbl,.chart,.hand{position:static;width:auto}.chart,.hand,.f2{display:none}.how{grid-template-columns:1fr}.how div+div{border-left:0;border-top:1px solid var(--line)}}
+@media (max-width:620px){.quad,.tools,.strip,.vis{grid-template-columns:1fr}.made{gap:16px}.made>span:first-child{width:100%}.wrap{padding:0 18px}}
+
+header{transition:background .3s,box-shadow .3s}header.solid{background:rgba(5,9,20,.95);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.menu{display:none;width:42px;height:42px;align-items:center;justify-content:center;border:1px solid var(--line);background:transparent;border-radius:10px;color:var(--ink);cursor:pointer}
+.btn{transition:filter .2s,transform .2s,box-shadow .2s}.btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(79,110,255,.4)}.btn.ghost{background:transparent;border:1px solid var(--line)}.btn.ghost:hover{border-color:#6fa0ff;box-shadow:none}
+.ask{transition:border-color .25s,box-shadow .25s}.ask:focus-within{border-color:#4a7dff;box-shadow:0 0 0 4px rgba(47,107,255,.16)}
+.chips a{transition:border-color .2s,background .2s}.chips a:hover{background:rgba(47,107,255,.14)}
+h1 span{background-size:200% 100%;animation:shine 7s ease-in-out infinite alternate}
+@keyframes shine{from{background-position:0 0}to{background-position:100% 0}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.js .hero>div:first-child>*{animation:rise .8s cubic-bezier(.2,.7,.2,1) both}
+.hero>div:first-child>:nth-child(1){animation-delay:.05s}.hero>div:first-child>:nth-child(2){animation-delay:.14s}.hero>div:first-child>:nth-child(3){animation-delay:.24s}.hero>div:first-child>:nth-child(4){animation-delay:.34s}.hero>div:first-child>:nth-child(5){animation-delay:.44s}
+.js .vis{animation:fade 1.4s .2s both}
+.fl{animation:float 7s ease-in-out infinite}.f2{animation-delay:-1.5s}.f3{animation-delay:-3s}.f4{animation-delay:-4.5s}.tbl{animation-delay:-2s}.chart{animation-delay:-5s}
+.bars rect{transform-box:fill-box;transform-origin:bottom;animation:grow .9s cubic-bezier(.2,.7,.2,1) both}.bars rect:nth-child(1){animation-delay:.7s}.bars rect:nth-child(2){animation-delay:.8s}.bars rect:nth-child(3){animation-delay:.9s}.bars rect:nth-child(4){animation-delay:1s}.bars rect:nth-child(5){animation-delay:1.1s}
+.q,.tool,.plan,.srcs a{transition:border-color .25s,box-shadow .25s}
+.q:hover,.tool:hover,.plan:hover,.srcs a:hover{border-color:rgba(111,160,255,.65);box-shadow:0 10px 30px rgba(47,107,255,.15)}
+.js .rv{opacity:0;transform:translateY(14px);transition:opacity .6s cubic-bezier(.2,.7,.2,1),transform .6s cubic-bezier(.2,.7,.2,1),border-color .25s,box-shadow .25s}
+.js .rv.in{opacity:1;transform:none}
+.ai{display:grid;grid-template-columns:1.2fr 1fr;gap:30px;align-items:center}.actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.badge{display:inline-block;color:#ffb86b;border:1px solid rgba(255,184,107,.4);background:rgba(255,184,107,.08);font-size:13px;font-weight:600;padding:5px 12px;border-radius:99px}
+.plan-list{margin:0;padding:22px 26px 22px 44px;border:1px dashed var(--line);border-radius:14px;color:#c9d3ee;line-height:2}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:860px}.plan{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px}.plan h3{margin:0 0 10px;font-size:19px}.plan ul{margin:0;padding-left:20px;color:var(--mut);line-height:1.9}.plan p{color:var(--mut);margin:0 0 16px}
+.h3{margin:34px 0 14px;font-size:18px}.srcs{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.srcs a{display:block;text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}.srcs b{display:block}.srcs span{color:var(--mut);font-size:14px}
+@media (max-width:1060px){.srcs{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:900px){.ai,.plans{grid-template-columns:1fr}}
+@media (max-width:620px){.srcs{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (max-width:620px){header .btn.sol{white-space:nowrap;padding:10px 14px}.brand small,.logo small,header small{display:none}}
+</style><script>document.documentElement.className+=' js'</script></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="calc" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 7h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></symbol>
+<symbol id="doc" viewBox="0 0 24 24"><path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5M9 13h6M9 17h6"/></symbol>
+<symbol id="db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+<symbol id="spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M8.5 12l2.5 2.5L15.5 10"/></symbol>
+<symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20v-1a5 5 0 0 0-3-4.6"/></symbol>
+<symbol id="line" viewBox="0 0 24 24"><path d="M3 20h18M4 16l5-5 4 3 7-8"/></symbol>
+<symbol id="pct" viewBox="0 0 24 24"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></symbol>
+<symbol id="bld" viewBox="0 0 24 24"><path d="M4 21V5l8-3v19M12 9l8 3v9M2 21h20M8 8h.01M8 12h.01M8 16h.01"/></symbol>
+<symbol id="srch" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+<symbol id="clip" viewBox="0 0 24 24"><path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.5 17.2a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</defs></svg>
+<header id="hd"><div class="wrap bar">
+ <a class="logo" href="home.html" aria-label="FinQuant Labs home"><svg width="34" height="34" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="15" width="6" height="12" rx="2" fill="#3b82f6"/><rect x="12" y="9" width="6" height="18" rx="2" fill="#6b8cf6"/><rect x="21" y="3" width="6" height="24" rx="2" fill="#8b5cf6"/></svg><span><b>FinQuant Labs</b><small>Calculators that show their working</small></span></a>
+ <nav id="nav" aria-label="Main"><a class="on" href="#top" data-s="top">Home</a><a href="#calculators" data-s="calculators">Calculators</a><a href="#assistant" data-s="assistant">AI Assistant</a><a href="#pricing" data-s="pricing">Pricing</a><a href="#resources" data-s="resources">Resources</a><i class="ink" aria-hidden="true"></i></nav>
+ <div class="srch"><svg class="ic" aria-hidden="true"><use href="#srch"/></svg><input id="hs" type="search" placeholder="Search tools..." aria-label="Search tools" autocomplete="off"></div>
+ <a class="btn sol" href="index.html">Get Started</a>
+ <button class="menu" id="menu" type="button" aria-label="Open menu" aria-expanded="false"><svg class="ic"><use href="#i-menu"/></svg></button>
+</div></header>
+
+<main>
+<div class="wrap">
+ <div class="hero">
+  <div>
+   <span class="pill"><svg class="ic" aria-hidden="true"><use href="#spark"/></svg>Built by a chartered accountant</span>
+   <h1>Financial Modelling &amp; Valuation <span>Intelligence</span></h1>
+   <p class="lede">Calculators for accountants, auditors and finance teams: live market data, a source recorded for every input, and exports for your working papers.</p>
+   <div class="ask">
+    <div class="top"><span><svg class="ic" aria-hidden="true"><use href="#spark"/></svg>Find your calculator</span><button type="button" id="ex">Try an example</button></div>
+    <div class="box"><textarea id="ta" aria-label="Describe what you want to calculate" placeholder="e.g. Calculate a WACC for a UK retail company..."></textarea><button class="btn" id="go" type="button">Open calculator</button></div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+   </div>
+   <div class="chips"><a href="eir.html"><svg class="ic" aria-hidden="true"><use href="#line"/></svg>Calculate an EIR</a><a href="index.html"><svg class="ic" aria-hidden="true"><use href="#pct"/></svg>Generate a WACC</a><a href="ibr.html"><svg class="ic" aria-hidden="true"><use href="#bld"/></svg>Calculate an IBR</a></div>
+  </div>
+  <div class="vis">
+   <canvas id="globe" role="img" aria-label="Decorative rotating dotted globe"></canvas>
+   <div class="fl f1"><svg class="ic"><use href="#db"/></svg><span><b>Live data</b><i>UK + US</i>Yields and premiums</span></div>
+   <div class="fl f2"><svg class="ic"><use href="#spark"/></svg><span><b>Instant results</b><i style="color:#5ff0d3">Live</i>Updates as you type</span></div>
+   <div class="fl f3"><svg class="ic"><use href="#shield"/></svg><span><b>IFRS based</b>Methods from<br>IFRS and IAS 36</span></div>
+   <div class="fl f4"><svg class="ic" style="color:#6fa0ff"><use href="#line"/></svg><span><b>Sources recorded</b>Every input<br>dated</span></div>
+   <div class="fl tbl"><b>Example output</b><div><span>WACC</span><span data-n="8.80">8.80%</span></div><div><span>Cost of equity</span><span data-n="10.11">10.11%</span></div><div><span>Debt after tax</span><span data-n="4.88">4.88%</span></div><small>Starting values, not market data</small></div>
+   <div class="fl chart" aria-hidden="true"><svg class="bars" viewBox="0 0 100 50" width="100%"><g fill="#3b82f6"><rect x="6" y="30" width="9" height="16" rx="2"/><rect x="22" y="22" width="9" height="24" rx="2"/><rect x="38" y="26" width="9" height="20" rx="2"/><rect x="54" y="14" width="9" height="32" rx="2"/><rect x="70" y="8" width="9" height="38" rx="2" fill="#8b5cf6"/></g></svg></div>
+   <div class="hand">From data<br>to decisions</div>
+  </div>
+ </div>
+
+ <div class="quad">
+  <div class="q"><div class="tile"><svg class="ic" style="width:28px;height:28px"><use href="#calc"/></svg></div><div><h3>Calculators</h3><p>WACC, IBR and EIR, with more in development.</p><a href="#calculators">Explore calculators</a></div></div>
+  <div class="q"><div class="tile"><svg class="ic" style="width:28px;height:28px"><use href="#doc"/></svg></div><div><h3>IFRS methods</h3><p>IAS 36 discount rates, IFRS 16 borrowing rates and IFRS 9 effective interest.</p><a href="#resources">See how it works</a></div></div>
+  <div class="q"><div class="tile"><svg class="ic" style="width:28px;height:28px"><use href="#db"/></svg></div><div><h3>Live market data</h3><p>Gilt and Treasury yields, plus Damodaran premiums and industry betas.</p><a href="#resources">See the sources</a></div></div>
+  <div class="q"><div class="tile"><svg class="ic" style="width:28px;height:28px"><use href="#spark"/></svg></div><div><h3>Your feedback</h3><p>Tell us what to fix or build next. We read every message.</p><a href="index.html#fb">Send feedback</a></div></div>
+ </div>
+
+ <div class="strip">
+  <div class="st"><svg class="ic"><use href="#calc"/></svg><div><b>3 calculators</b><small>WACC, IBR and EIR</small></div></div>
+  <div class="st"><svg class="ic"><use href="#db"/></svg><div><b>Live data</b><small>UK and US yields</small></div></div>
+  <div class="st"><svg class="ic"><use href="#doc"/></svg><div><b>IFRS based</b><small>Documented methods</small></div></div>
+  <div class="st"><svg class="ic"><use href="#shield"/></svg><div><b>Sourced</b><small>Every input dated</small></div></div>
+  <div class="say">Built by a chartered accountant, for the people who have to defend the numbers.</div>
+ </div>
+
+ <div class="made"><span>Made for finance professionals</span><span><svg class="ic"><use href="#doc"/></svg>Accountants</span><span><svg class="ic"><use href="#shield"/></svg>Auditors</span><span><svg class="ic"><use href="#line"/></svg>Valuation teams</span><span><svg class="ic"><use href="#users"/></svg>Corporate finance</span></div>
+</div>
+
+<section id="calculators"><div class="wrap">
+ <h2>Calculators</h2>
+ <p class="sub">Each tool states its method, records where every input came from, and flags the judgements that need your attention.</p>
+ <div class="tools" id="tools">
+  <article class="tool" data-t="wacc weighted average cost of capital discount rate cost of equity beta impairment ias 36"><h3>WACC calculator</h3><p>Post-tax WACC or cost of equity from peers or industry betas, with sensitivity, live yields, and PDF, Excel and Word exports.</p><a href="index.html">Open the WACC calculator</a></article>
+  <article class="tool" data-t="ibr incremental borrowing rate lease ifrs 16"><h3>IBR calculator</h3><p>Incremental borrowing rate for IFRS 16 leases.</p><a href="ibr.html">Open the IBR calculator</a></article>
+  <article class="tool" data-t="eir effective interest rate ifrs 9 amortised cost loan"><h3>EIR calculator</h3><p>Effective interest rate for amortised cost under IFRS 9.</p><a href="eir.html">Open the EIR calculator</a></article>
+  <article class="tool soon" data-t="share option black scholes ifrs 2 share based payment"><h3>Share option valuation</h3><p>IFRS 2 share-based payments. In development.</p></article>
+ </div>
+ <p class="none" id="none">No calculator matches that search. Try WACC, EIR or IBR.</p>
+</div></section>
+
+<section id="assistant"><div class="wrap"><div class="ai">
+ <div><h2>AI Assistant</h2><p class="sub">In development, and not live yet. The aim is to answer a question about a method or an input in plain language, show the source, and take you to the right calculator. Until then, the search box at the top matches keywords only.</p><div class="actions"><span class="badge">Coming soon</span><a class="btn ghost" href="index.html#fb">Tell us what you would ask it</a></div></div>
+ <ul class="plan-list"><li>Explain a result and the method behind it</li><li>Suggest inputs, with the source and date</li><li>Draft a paragraph for your working papers</li></ul>
+</div></div></section>
+
+<section id="pricing"><div class="wrap">
+ <h2>Pricing</h2><p class="sub">The calculators are free to use while we build them. Any future change will be announced here first.</p>
+ <div class="plans">
+  <div class="plan"><h3>Free today</h3><ul><li>All live calculators</li><li>Live market data where available</li><li>PDF, Excel and Word exports</li></ul></div>
+  <div class="plan"><h3>Later, not decided</h3><p>We may add paid features for teams, such as saved workspaces. Tell us what would be worth paying for.</p><a class="btn ghost" href="index.html#fb">Share your view</a></div>
+ </div>
+</div></section>
+
+<section id="resources"><div class="wrap">
+ <h2>Resources</h2>
+ <p class="sub">Live data where it exists, your judgement everywhere else. These tools follow IFRS and IAS 36 methods and support professional judgement. They do not replace it.</p>
+ <div class="how">
+  <div><h3>Inputs with sources</h3><p>Every input records its source and date, so a reviewer can trace each figure.</p></div>
+  <div><h3>Your judgement stays in</h3><p>Every figure can be overtyped. Warnings flag unverified peers, unusual betas and terminal growth close to the discount rate.</p></div>
+  <div><h3>Ready for your file</h3><p>Download a PDF report, an Excel workbook of the results, or a Word memo to complete and review.</p></div>
+ </div>
+ <h3 class="h3">Where the data comes from</h3>
+ <div class="srcs">
+  <a href="https://www.bankofengland.co.uk/boeapps/database/" target="_blank" rel="noopener"><b>Bank of England</b><span>Daily gilt yields</span></a>
+  <a href="https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve" target="_blank" rel="noopener"><b>US Treasury</b><span>Daily par yield curve</span></a>
+  <a href="https://pages.stern.nyu.edu/~adamodar/" target="_blank" rel="noopener"><b>Damodaran Online</b><span>Premiums and industry betas</span></a>
+  <a href="https://www.ifrs.org/" target="_blank" rel="noopener"><b>IFRS Foundation</b><span>IAS 36, IFRS 9 and IFRS 16</span></a>
+ </div>
+</div></section>
+</main>
+<footer><div class="wrap">FinQuant Labs. Calculators support professional judgement and are not advice. Verify inputs against their sources.</div></footer>
+
+<script>
+(function(){
+ // rotating dotted globe (canvas)
+ var cv=document.getElementById('globe'),cx=cv.getContext('2d'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches,pts=[],W=0,H=0,dpr=1,vis=true;
+ function land(a,o){return Math.sin(a*.09+1)*Math.cos(o*.07)+Math.sin(o*.11+a*.05)*.7+Math.cos(a*.13-o*.04)*.5}
+ for(var la=-80;la<=80;la+=4.5){var n=Math.max(6,Math.round(84*Math.cos(la*Math.PI/180)));for(var k=0;k<n;k++){var lo=-180+360*k/n;pts.push([la*Math.PI/180,lo*Math.PI/180,land(la,lo)>.3])}}
+ function size(){dpr=Math.min(2,window.devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr}
+ function draw(t){
+  cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+  var sz=Math.min(W,H),X=W/2,Y=H/2,R=sz*.37,rot=.45+t*.00012;
+  var g=cx.createRadialGradient(X,Y,R*.9,X,Y,R*1.45);g.addColorStop(0,'rgba(47,107,255,.35)');g.addColorStop(1,'rgba(47,107,255,0)');cx.fillStyle=g;cx.beginPath();cx.arc(X,Y,R*1.45,0,7);cx.fill();
+  var b=cx.createRadialGradient(X-R*.3,Y-R*.35,R*.1,X,Y,R);b.addColorStop(0,'#12306f');b.addColorStop(1,'#050b22');cx.fillStyle=b;cx.beginPath();cx.arc(X,Y,R,0,7);cx.fill();cx.strokeStyle='rgba(61,107,216,.5)';cx.lineWidth=1;cx.stroke();
+  var T=.38,ct=Math.cos(T),st=Math.sin(T);
+  for(var i=0;i<pts.length;i++){var p=pts[i],L=p[1]+rot,x=Math.cos(p[0])*Math.sin(L),y=Math.sin(p[0]),z=Math.cos(p[0])*Math.cos(L),y2=y*ct-z*st,z2=y*st+z*ct;if(z2<.02)continue;
+   cx.fillStyle=p[2]?'rgba(127,176,255,'+(.35+.6*z2).toFixed(2)+')':'rgba(45,79,168,.3)';cx.beginPath();cx.arc(X+R*x,Y-R*y2,(p[2]?1.9:1.1)*(.55+.45*z2)*(sz/460),0,7);cx.fill()}
+  cx.save();cx.translate(X,Y+R*.12);cx.rotate(-.28);var og=cx.createLinearGradient(-R*1.35,0,R*1.35,0);og.addColorStop(0,'rgba(34,211,238,0)');og.addColorStop(.5,'rgba(107,156,255,.95)');og.addColorStop(1,'rgba(139,92,246,0)');
+  cx.strokeStyle=og;cx.lineWidth=2.2;cx.beginPath();cx.ellipse(0,0,R*1.34,R*.36,0,0,7);cx.stroke();
+  var a=t*.0004;cx.fillStyle='#22d3ee';cx.beginPath();cx.arc(Math.cos(a)*R*1.34,Math.sin(a)*R*.36,3.2,0,7);cx.fill();cx.restore()}
+ size();draw(0);window.addEventListener('resize',function(){size();draw(performance.now())});
+ if(!RM){new IntersectionObserver(function(e){vis=e[0].isIntersecting}).observe(cv);(function loop(t){if(vis)draw(t);requestAnimationFrame(loop)})(0)}
+ // routing
+ var map=[['index.html',['wacc','discount','cost of capital','cost of equity','beta','impairment','ias 36','capm']],['ibr.html',['ibr','lease','borrowing','ifrs 16']],['eir.html',['eir','effective interest','ifrs 9','amortised','loan']]];
+ function route(t){t=t.toLowerCase();for(var i=0;i<map.length;i++)for(var j=0;j<map[i][1].length;j++)if(t.indexOf(map[i][1][j])>-1)return map[i][0];return null}
+ var ta=document.getElementById('ta'),msg=document.getElementById('msg'),hs=document.getElementById('hs'),cards=[].slice.call(document.querySelectorAll('#tools [data-t]')),none=document.getElementById('none');
+ function go(t,el){var u=route(t);if(u){location.href=u}else{el.textContent=t.trim()?'No calculator matches that yet. Try WACC, EIR or IBR.':'Describe what you want to calculate, for example a WACC or an EIR.'}}
+ document.getElementById('go').addEventListener('click',function(){go(ta.value,msg)});
+ ta.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();go(ta.value,msg)}});
+ document.getElementById('ex').addEventListener('click',function(){ta.value='Calculate a WACC for a UK retail company';ta.focus();msg.textContent=''});
+ hs.addEventListener('input',function(){var v=hs.value.trim().toLowerCase(),n=0;cards.forEach(function(c){var ok=!v||c.getAttribute('data-t').indexOf(v)>-1||c.textContent.toLowerCase().indexOf(v)>-1;c.style.display=ok?'':'none';if(ok)n++});none.style.display=n?'none':'block'});
+ hs.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();var u=route(hs.value);if(u)location.href=u;else document.getElementById('calculators').scrollIntoView({block:'start'})}});
+ // header, tabs and scroll spy
+ var hd=document.getElementById('hd'),nav=document.getElementById('nav'),links=[].slice.call(nav.querySelectorAll('a')),ink=nav.querySelector('.ink'),ids=['top','calculators','assistant','pricing','resources'],cur='';
+ function setOn(id){cur=id;links.forEach(function(a){var on=a.getAttribute('data-s')===id;a.classList.toggle('on',on);if(on&&a.offsetWidth){ink.style.left=a.offsetLeft+'px';ink.style.width=a.offsetWidth+'px'}})}
+ function spy(){var y=window.scrollY+160,id='top';ids.forEach(function(i){var el=document.getElementById(i);if(el&&el.getBoundingClientRect().top+window.scrollY<=y)id=i});if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-4)id='resources';if(id!==cur)setOn(id);hd.classList.toggle('solid',window.scrollY>10)}
+ window.addEventListener('scroll',spy,{passive:true});window.addEventListener('resize',function(){setOn(cur||'top')});
+ (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){setOn('top');spy()});setOn('top');
+ links[0].addEventListener('click',function(e){e.preventDefault();window.scrollTo({top:0,behavior:RM?'auto':'smooth'});closeMenu()});
+ var mb=document.getElementById('menu');function closeMenu(){nav.classList.remove('open');mb.setAttribute('aria-expanded','false')}
+ mb.addEventListener('click',function(){var o=nav.classList.toggle('open');mb.setAttribute('aria-expanded',o?'true':'false')});
+ links.forEach(function(a){a.addEventListener('click',closeMenu)});
+ // scroll reveal, one gentle rise per element
+ if(!RM){var els=[].slice.call(document.querySelectorAll('.q,.strip,.made,section h2,section .sub,.tool,.plan,.how>div,.srcs a,.ai>*,.h3'));
+  els.forEach(function(e){e.classList.add('rv');e.style.transitionDelay=Math.min([].indexOf.call(e.parentNode.children,e),5)*70+'ms'});
+  var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){var t=x.target;t.classList.add('in');io.unobserve(t);setTimeout(function(){t.style.transitionDelay=''},1200)}})},{threshold:.12});els.forEach(function(e){io.observe(e)})}
+ // count-up for the example output
+ if(!RM){[].slice.call(document.querySelectorAll('[data-n]')).forEach(function(e){var v=parseFloat(e.getAttribute('data-n')),t0=null;e.textContent='0.00%';setTimeout(function(){requestAnimationFrame(function step(t){if(t0===null)t0=t;var p=Math.min(1,(t-t0)/1200),q=1-Math.pow(1-p,3);e.textContent=(v*q).toFixed(2)+'%';if(p<1)requestAnimationFrame(step)})},900)})}
+ // typed placeholder
+ var ex=['Calculate a WACC for a UK retail company','Calculate an EIR for a loan','Calculate an IBR for a property lease'],ei=0,ci=0,del=false;
+ function typeIt(){if(ta.value||document.activeElement===ta){setTimeout(typeIt,800);return}
+  var w=ex[ei];
+  if(!del){ci++;if(ci>=w.length){del=true;ta.placeholder='e.g. '+w+'...';return setTimeout(typeIt,2000)}}
+  else{ci-=2;if(ci<=0){ci=0;del=false;ei=(ei+1)%ex.length;ta.placeholder='e.g. ';return setTimeout(typeIt,450)}}
+  ta.placeholder='e.g. '+w.slice(0,ci)+'|';setTimeout(typeIt,del?16:40)}
+ if(!RM){ta.addEventListener('focus',function(){ta.placeholder='e.g. '+ex[ei]+'...'});setTimeout(typeIt,1600)}
+})();
+</script>
+</body></html>
