@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WACC calculator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#eef1f0;--card:#fff;--ink:#12241f;--mut:#5d6d68;--line:#d6ddda;--eq:#0b6e5c;--db:#c2851a;--warn:#9a5b00;--bad:#b3261e;--soft:#f6f8f7;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1614;--card:#16211e;--ink:#e6eeeb;--mut:#93a39d;--line:#2a3833;--eq:#3fc2a6;--db:#e0a840;--warn:#e8a64a;--bad:#ff8a80;--soft:#1b2926}}
+:root[data-theme="dark"]{--bg:#0e1614;--card:#16211e;--ink:#e6eeeb;--mut:#93a39d;--line:#2a3833;--eq:#3fc2a6;--db:#e0a840;--warn:#e8a64a;--bad:#ff8a80;--soft:#1b2926}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:0 0 4px;font-weight:600}
+h2{font-size:15px;margin:0 0 10px;font-weight:600}
+.sub{color:var(--mut);margin:0 0 16px;max-width:70ch}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab,button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--eq);outline-offset:1px}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:16px;align-items:start}
+@media (max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:14px}
+.row{display:grid;grid-template-columns:1fr 110px;gap:8px 12px;align-items:center;margin-bottom:8px}
+.row label{color:var(--ink)}.row small{display:block;color:var(--mut);font-size:12.5px}
+input,select{font:inherit;width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+input[type=checkbox]{width:auto}
+.peers{width:100%;border-collapse:collapse;font-size:13.5px}
+.peers th{text-align:left;font-weight:500;color:var(--mut);padding:2px 4px}
+.peers td{padding:2px 3px}.peers input{padding:4px 6px}
+.x{padding:2px 8px}
+.big{font-size:40px;font-weight:600;line-height:1.1}
+.bar{display:flex;height:22px;border-radius:5px;overflow:hidden;margin:10px 0 6px;background:var(--soft)}
+.bar span{display:block;height:100%}
+.leg{display:flex;gap:16px;flex-wrap:wrap;color:var(--mut);font-size:13px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px;margin:0}dd{margin:0;text-align:right;font-weight:500}dt{color:var(--mut)}
+.flag{padding:7px 10px;border-radius:6px;background:var(--soft);border-left:3px solid var(--warn);margin-top:8px;font-size:13.5px}
+.flag.bad{border-left-color:var(--bad)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl th,.tbl td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}.tbl th:first-child,.tbl td:first-child{text-align:left}.tbl tr[data-i]{cursor:pointer}.tbl tr.on{background:var(--soft)}
+.note{color:var(--mut);font-size:12.5px;margin-top:8px}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.wide{overflow-x:auto}textarea{font:inherit;width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);min-height:70px}details{margin-top:10px}summary{cursor:pointer;color:var(--mut)}.row label input{margin-top:4px}[hidden]{display:none!important}
+.srow{margin-bottom:12px}.sh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px}.sh b{font-weight:500}.sh span{color:var(--mut);font-size:12.5px}
+input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--eq);margin:6px 0 0;height:24px}
+.sres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}.sres div{background:var(--soft);border-radius:6px;padding:8px 10px}.sres small{display:block;color:var(--mut);font-size:12.5px}.sres strong{font-size:18px;font-weight:600}
+#basis .tab{text-align:left}.tab[aria-checked="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cav{border-left-width:5px;margin:12px 0 0;font-size:14px}.cav b{display:block;margin-bottom:2px}
+.src{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:8px 12px;margin:-2px 0 12px}.src input{font-size:12.5px;padding:4px 6px}
+a.tab{text-decoration:none;display:inline-block}.tab[aria-current="page"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style></head>
+<body><main>
+<nav class="tabs" aria-label="Calculators"><a class="tab" href="wacc.html" aria-current="page">WACC</a><a class="tab" href="ibr.html">IBR</a><a class="tab" href="eir.html">EIR</a></nav>
+<div class="card" id="basis"></div>
+<h1>WACC calculator</h1>
+<p class="sub">Build a market participant WACC for any company. Beta, cost of debt and weights all come from one target capital structure. Starting values are placeholders, not market data: replace them with your own sources.</p>
+<div class="tabs" id="tabs" role="tablist"></div>
+<div class="grid">
+ <div id="form"></div>
+ <div>
+  <div class="card" id="out"></div>
+  <div class="card" id="sens"></div>
+  <div class="card" id="exp"></div>
+  <div class="card" id="fb"></div>
+  <div class="card"><h2>All companies</h2><div class="wide"><table class="tbl" id="cmp"></table></div></div>
+ </div>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const KEY='wacc-v1';
+const mk=(name)=>({name:name||'Company',basis:'wacc',g:2,src:{},rf:4.5,erp:5.0,crp:0,wd:25,tax:25,taxCountry:'uk',taxBasis:'stat',taxStat:25,etr:25,shield:true,betaMode:'peers',beta:1.0,ind:{region:'us',cash:1,rows:[]},
+ peers:[{n:'Peer A',b:1.1,d:30,e:100,t:25,v:0},{n:'Peer B',b:0.95,d:20,e:100,t:25,v:0},{n:'Peer C',b:1.25,d:45,e:100,t:25,v:0}],q:{},kdMode:'spread',sp:2.0,kd:6.5});
+let S={cs:[mk('Company 1')],a:0};
+try{const r=localStorage.getItem(KEY);if(r){const p=JSON.parse(r);if(p&&p.cs&&p.cs.length)S=p}}catch(e){}
+S.cs.forEach(c=>{if(!c.taxCountry){c.taxCountry='uk';c.taxBasis='stat';c.taxStat=c.tax;c.etr=c.tax}c.basis=c.basis||'wacc';if(c.g===undefined)c.g=2;c.src=c.src||{};c.q=c.q||{};c.ind=c.ind||{region:'us',cash:1,rows:[]};c.peers.forEach(p=>{if(p.d===undefined){p.d=p.de||0;p.e=100;p.v=0}})});
+const Q=[['biz','What does the business do? (industry and sub-sector)'],['geo','Where do its cash flows come from? (main countries)'],['cur','Which currency are the cash flows in?'],['size','How large is it? (revenue or enterprise value, with currency)'],['list','Listed or private, and which market if listed?'],['rate','Credit rating, or roughly how leveraged is it?'],['feat','Anything that changes risk: cyclical, regulated, asset-heavy, early-stage?'],['date','Valuation date'],['np','How many peers do you want? (default 6)']];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const C=()=>S.cs[S.a];
+const med=a=>{if(!a.length)return NaN;a=[...a].sort((x,y)=>x-y);const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
+const f=(x,d=2)=>isFinite(x)?x.toFixed(d):'n/a';
+const pc=x=>isFinite(x)?x.toFixed(2)+'%':'n/a';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* Tax: country -> [name, statutory rate %, hint, default source text]. Add rows here to add countries. */
+const TAXC={
+ uk:['United Kingdom',25,'UK corporation tax main rate. Overwrite if a lower rate applies to this entity.','UK corporation tax main rate (GOV.UK)'],
+ us:['United States',21,'US federal rate only. Add your state rate on top if relevant.','US federal corporate income tax rate (IRS)'],
+ other:['Other (enter rate)',null,'Enter the statutory rate for the country where the entity operates.','']
+};
+const EFF_SRC="Entity's own accounts (tax charge / profit before tax)";
+const syncTax=c=>{c.tax=c.taxBasis==='eff'?c.etr:c.taxStat};
+function taxBody(){
+ const c=C(),k=TAXC[c.taxCountry]||TAXC.other,eff=c.taxBasis==='eff';
+ return `<div class="row" style="grid-template-columns:1fr 190px"><label>Country where the entity operates<small>Pre-fills the statutory corporate tax rate</small></label><select data-tax="country" aria-label="Country">${Object.entries(TAXC).map(([v,x])=>`<option value="${v}" ${c.taxCountry===v?'selected':''}>${x[0]}</option>`).join('')}</select></div>
+ <div class="row" style="grid-template-columns:1fr 190px"><label>Tax rate to use<small>Statutory is the default. Effective suits an entity with a stable, known rate</small></label><select data-tax="basis" aria-label="Tax rate basis"><option value="stat" ${eff?'':'selected'}>Statutory rate</option><option value="eff" ${eff?'selected':''}>Entity's effective rate</option></select></div>`
+ +(eff?field0('Effective tax rate (%)','etr','0.5','Tax charge divided by profit before tax, normalised for one-offs'):field0('Statutory tax rate (%)','taxStat','0.5',k[2]))
+ +srcRow('tax','Tax rate');
+}
+function taxChange(w,v){
+ const c=C();c.src=c.src||{};
+ const defs=Object.values(TAXC).map(x=>x[3]).concat(EFF_SRC);
+ if(w==='country'){c.taxCountry=v;const k=TAXC[v];if(k&&k[1]!=null)c.taxStat=k[1]}
+ else c.taxBasis=v;
+ const k=TAXC[c.taxCountry]||TAXC.other,cur=(c.src.tax&&c.src.tax.s)||'';
+ if(!cur||defs.includes(cur))c.src.tax={s:c.taxBasis==='eff'?EFF_SRC:k[3],d:(c.src.tax&&c.src.tax.d)||''};
+ syncTax(c);
+ document.getElementById('taxBody').innerHTML=taxBody();
+ renderOut();save();
+}
+
+function calc(c,d){d=d||Z;
+ const w=(d.wd?Math.min(95,Math.max(0,c.wd+d.wd)):c.wd)/100,t=(d.tax?Math.min(60,Math.max(0,c.tax+d.tax)):c.tax)/100,ts=c.shield?t:0,de=w<1?w/(1-w):NaN;
+ let bu=NaN,bl;
+ if(c.betaMode==='peers'){
+  const us=c.peers.filter(p=>p.b>0&&p.e>0).map(p=>p.b/(1+(1-p.t/100)*p.d/p.e));
+  bu=med(us);bl=bu*(1+(1-t)*de);
+ }else if(c.betaMode==='industry'){bu=indBu(c);bl=bu*(1+(1-t)*de)}
+ else bl=+c.beta;
+ bl+=d.beta;
+ const rf=c.rf+d.rf,erp=c.erp+d.erp,ke=rf+bl*erp+c.crp;
+ const kd=(c.kdMode==='spread'?rf+c.sp:+c.kd)+d.kd;
+ const kda=kd*(1-ts);
+ const wacc=(1-w)*ke+w*kda;
+ const pre=ts>0?wacc/(1-t):wacc;
+ return {rf,erp,w,t,ts,de,bu,bl,ke,kd,kda,wacc,pre,n:c.peers.filter(p=>p.b>0&&p.e>0).length,nu:c.peers.filter(p=>p.b>0&&p.e>0&&!p.v).length};
+}
+
+function field(label,k,step,hint,suf){return field0(label,k,step,hint,suf)+srcRow(k,label)}
+function field0(label,k,step,hint,suf){
+ return `<div class="row"><label>${label}${hint?`<small>${hint}</small>`:''}</label><input type="number" step="${step}" data-k="${k}" value="${C()[k]}" aria-label="${label}${suf?' ('+suf+')':''}"></div>`;
+}
+function peerRows(){
+ return C().peers.map((p,i)=>`<tr><td><input data-p="${i}.n" value="${esc(p.n)}" aria-label="Peer name"></td><td><input type="number" step="0.01" data-p="${i}.b" value="${p.b}" aria-label="Levered beta"></td><td><input type="number" step="any" data-p="${i}.d" value="${p.d}" aria-label="Debt"></td><td><input type="number" step="any" data-p="${i}.e" value="${p.e}" aria-label="Equity market value"></td><td><input type="number" step="0.5" data-p="${i}.t" value="${p.t}" aria-label="Tax rate %"></td><td><input type="checkbox" data-pv="${i}" ${p.v?'checked':''} aria-label="Verified against a source"></td><td><button class="x" data-del="${i}" aria-label="Remove peer">×</button></td></tr>`).join('');
+}
+function renderForm(){
+ const c=C();
+ document.getElementById('form').innerHTML=`
+ <div class="actions"><input data-k="name" value="${esc(c.name)}" aria-label="Company name" style="max-width:240px"><button id="dup">Duplicate</button><button id="rm">Delete</button></div>
+ <div class="card"><h2>Market inputs</h2>
+  ${field('Risk-free rate (%)','rf','0.05','Same currency and date as the cash flows')}
+  ${rfLive()}
+  ${field('Equity risk premium (%)','erp','0.05','Mature market premium')}
+  ${erpLive()}
+  ${field('Country or other premium (%)','crp','0.05','Only if a market participant would price it and the cash flows do not already reflect it '+helpBtn('crp'))}${helpBox('crp')}${crpLive()}
+ </div>
+ <div class="card"><h2>Target capital structure and tax</h2>
+  ${field('Debt weight, D/(D+E) (%)','wd','1','Market participant target, such as the peer median')}
+  <p class="note" ${c.basis==='ke'?'':'hidden'}>When valuing equity cash flows, the debt weight and tax rate only matter through the beta: they relever it to the target gearing. They have no effect with a direct equity beta, and the cost of debt and tax shield are not used.</p>
+  <div id="taxBody">${taxBody()}</div>
+  <div class="row" ${c.basis==='ke'?'hidden':''}><label>Interest tax shield is usable<small>Untick for loss-making entities or where interest is restricted</small></label><input type="checkbox" data-k="shield" ${c.shield?'checked':''}></div>
+ </div>
+ <div class="card"><h2>Terminal growth check</h2>
+  ${field('Terminal growth rate (%)','g','0.1','Long-run nominal growth after the forecast period')}
+  <p class="note">Checked against the discount rate for the basis chosen at the top of the page, and again against the sensitivity sliders.</p>
+ </div>
+ <div class="card"><h2>Equity beta</h2>
+  <div class="row" style="grid-template-columns:1fr 210px"><label>Source</label><select data-k="betaMode"><option value="peers" ${c.betaMode==='peers'?'selected':''}>Peer set</option><option value="industry" ${c.betaMode==='industry'?'selected':''}>Industry benchmark</option><option value="direct" ${c.betaMode==='direct'?'selected':''}>Direct equity beta</option></select></div>
+  <div id="betaBody">${betaBody()}</div>
+ </div>
+ <div class="card" ${c.basis==='ke'?'hidden':''}><h2>Cost of debt (pre-tax)</h2>
+  <div class="row"><label>Source</label><select data-k="kdMode"><option value="spread" ${c.kdMode==='spread'?'selected':''}>Risk-free + credit spread</option><option value="direct" ${c.kdMode==='direct'?'selected':''}>Direct rate</option></select></div>
+  <div id="kdBody">${kdBody()}</div>
+  <p class="note">Use the current rate for new long-term borrowing at the credit quality the target structure implies, not the coupon on existing loans.</p>
+ </div>`;
+}
+function betaBody(){
+ const c=C();
+ if(c.betaMode==='industry')return indBody(c);
+ if(c.betaMode==='direct')return field('Equity beta','beta','0.01','Already at the target capital structure');
+ return `<div class="wide"><table class="peers"><thead><tr><th>Peer</th><th>Levered beta</th><th>Debt</th><th>Equity</th><th>Tax (%)</th><th>Verified</th><th></th></tr></thead><tbody id="peerBody">${peerRows()}</tbody></table></div><div class="actions" style="margin-top:8px"><button id="addPeer">Add peer</button></div><p class="note">Each beta is unlevered with the peer's own D/E, the median is taken, then relevered at the target above.</p>`;
+}
+function kdBody(){return C().kdMode==='spread'?field('Credit spread (%)','sp','0.05','For the target rating, tenor and currency'):field('Cost of debt (%)','kd','0.05','Pre-tax');}
+
+function renderOut(){
+ const c=C(),r=calc(c);
+ const fl=[];
+ if(isFinite(r.ke)&&r.kd>r.ke)fl.push(['bad','Cost of debt is not below cost of equity. Check dates, currency and tenor of the inputs.']);
+ if(c.wd<0||c.wd>=95)fl.push(['bad','Debt weight is outside a sensible range.']);
+ if(isFinite(r.bl)&&(r.bl<0.4||r.bl>2.2))fl.push(['','Relevered beta of '+f(r.bl)+' is unusual. Check peers and target structure.']);
+ if(c.betaMode==='peers'&&r.n<3)fl.push(['','Fewer than three usable peers makes the median noisy.']);
+ if(c.betaMode==='peers'&&r.nu)fl.push(['',r.nu+' of '+r.n+' peers are not marked verified. Check each against a filing or data provider before relying on the result.']);
+ if(c.betaMode==='industry'){const sw=(c.ind.rows||[]).reduce((q,x)=>q+(+x.w||0),0);if(!c.ind.rows.length||!(r.bu>0))fl.push(['bad','Pick at least one industry, with a weight, for the benchmark beta.']);else{if(Math.abs(sw-100)>.5)fl.push(['','Weights add up to '+f(sw,1)+'%, so they are scaled to 100%.']);fl.push(['','Industry averages are not a named peer set. Use them as a benchmark, or where there are no clear listed comparables.'])}}
+ if(c.taxBasis==='eff')fl.push(['','Effective tax rate in use. Effective rates are distorted by one-offs and permanent differences, so check it reflects the rate on deductible interest going forward. A market participant WACC normally uses the marginal statutory rate.']);
+ if(!c.shield&&c.tax>0)fl.push(['','No tax shield applied: after-tax and pre-tax rates are the same.']);
+ const ke0=c.basis==='ke',rate=ke0?r.ke:r.wacc,tl=tg(c.g,rate);
+ if(tl===2)fl.push(['bad','Terminal growth of '+f(c.g,1)+'% is within 1 point of the discount rate of '+f(rate,1)+'%, or above it. The terminal value formula divides by (rate minus growth), so the result becomes unstable or meaningless. Lower the growth rate or revisit the inputs.']);
+ else if(tl===1)fl.push(['','Terminal growth above about 3% is higher than long-run GDP growth in most economies. This is not blocked, but it needs a clear reason, such as high inflation or a fast-growing market.']);
+ const ms=srcItems(c,ke0).filter(x=>!(c.src[x[1]]&&c.src[x[1]].s&&c.src[x[1]].s.trim()));
+ if(ms.length)fl.push(['',ms.length+(ms.length>1?' inputs have':' input has')+' no source recorded: '+ms.map(x=>x[0].toLowerCase()).join(', ')+'. Add the source and date before relying on this result.']);
+ LASTFL=fl.map(x=>x[1]);
+ const eq=(1-r.w)*r.ke,db=r.w*r.kda,tot=eq+db||1;
+ document.getElementById('out').innerHTML=`
+ <h2>${esc(c.name)}: ${ke0?'cost of equity':'post-tax WACC'}</h2>
+ <div class="big">${pc(ke0?r.ke:r.wacc)}</div>
+ <div class="flag cav"><b>Apply this rate to adjusted cash flows, not raw EBITDA</b>${ke0?'Use it on cash flows to equity: after interest, tax and net borrowing, and adjusted for capex, working capital and one-offs. Do not apply it to EBITDA or to cash flows before interest.':'Use it on unlevered, post-tax cash flows to the firm, adjusted for capex, working capital and one-offs. Do not apply it to raw EBITDA or accounting profit.'}</div>
+ <div class="bar" ${ke0?'hidden':''} role="img" aria-label="Equity contributes ${f(eq)} points, debt ${f(db)} points"><span style="width:${eq/tot*100}%;background:var(--eq)"></span><span style="width:${db/tot*100}%;background:var(--db)"></span></div>
+ <div class="leg" ${ke0?'hidden':''}><span><i style="background:var(--eq)"></i>Equity ${f(eq)} pts</span><span><i style="background:var(--db)"></i>Debt after tax ${f(db)} pts</span></div>
+ <dl style="margin-top:14px">
+  <dt>Cost of equity</dt><dd>${pc(r.ke)}</dd>
+  <dt>Relevered equity beta</dt><dd>${f(r.bl)}</dd>
+  ${c.betaMode==='peers'?`<dt>Median asset beta (${r.n} peers)</dt><dd>${f(r.bu)}</dd>`:c.betaMode==='industry'?`<dt>Asset beta (industry benchmark)</dt><dd>${f(r.bu)}</dd>`:''}
+  <dt>Target D/E</dt><dd>${isFinite(r.de)?f(r.de*100,1)+'%':'n/a'}</dd>
+  ${ke0?'':`<dt>Cost of debt, pre-tax</dt><dd>${pc(r.kd)}</dd>`}
+  ${ke0?'':`<dt>Cost of debt, after tax</dt><dd>${pc(r.kda)}</dd>`}
+  ${ke0?'':`<dt>Weights: equity / debt</dt><dd>${f((1-r.w)*100,1)}% / ${f(r.w*100,1)}%</dd>`}
+  ${ke0?'':`<dt>Approximate pre-tax rate</dt><dd>${pc(r.pre)}</dd>`}
+ </dl>
+ ${srcHtml(c,ke0)}
+ ${fl.map(x=>`<div class="flag ${x[0]}">${x[1]}</div>`).join('')}
+ <p class="note">Cost of equity = Rf + beta × ERP + premium. WACC = E/V × Ke + D/V × Kd × (1 − t). The pre-tax figure divides by (1 − t), which is only a rough approximation. IAS 36 requires the pre-tax rate that gives the same value on pre-tax cash flows, found by iteration.</p>`;
+ document.getElementById('cmp').innerHTML=`<thead><tr><th>Company</th><th>Ke</th><th>Kd after tax</th><th>D/V</th><th>WACC</th></tr></thead><tbody>${S.cs.map((x,i)=>{const q=calc(x);return `<tr data-i="${i}" class="${i===S.a?'on':''}"><td>${esc(x.name)}</td><td>${pc(q.ke)}</td><td>${pc(q.kda)}</td><td>${f(q.w*100,0)}%</td><td>${pc(q.wacc)}</td></tr>`}).join('')}</tbody>`;
+ if(document.getElementById('ss'))updateSens();
+}
+function renderTabs(){
+ document.getElementById('tabs').innerHTML=S.cs.map((x,i)=>`<button class="tab" role="tab" aria-selected="${i===S.a}" data-t="${i}">${esc(x.name)}</button>`).join('')+'<button id="add">+ Add company</button>';
+}
+function all(){D={...Z};renderBasis();renderTabs();renderForm();renderOut();renderSens();renderExport();save()}
+
+document.addEventListener('input',e=>{
+ const t=e.target,c=C();
+ if(t.dataset.k){
+  const k=t.dataset.k;
+  if(t.type==='checkbox')c[k]=t.checked;
+  else if(t.tagName==='SELECT'){c[k]=t.value;if(k==='betaMode')document.getElementById('betaBody').innerHTML=betaBody();else document.getElementById('kdBody').innerHTML=kdBody()}
+  else if(k==='name'){c.name=t.value||'Company';renderTabs()}
+  else c[k]=t.value===''?0:parseFloat(t.value);
+ }else if(t.dataset.p){
+  const [i,k]=t.dataset.p.split('.');c.peers[i][k]=k==='n'?t.value:(t.value===''?0:parseFloat(t.value));
+ }else if(t.dataset.ind!==undefined){indEdit(t);return}else if(t.dataset.pv!==undefined){c.peers[+t.dataset.pv].v=t.checked?1:0}else if(t.dataset.q){c.q[t.dataset.q]=t.value}else if(t.dataset.tax){taxChange(t.dataset.tax,t.value);return}else return;
+ syncTax(c);
+ renderOut();save();
+});
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button,tr[data-i]');if(!t)return;
+ if(t.dataset.t!==undefined){S.a=+t.dataset.t;all()}
+ else if(t.dataset.i!==undefined){S.a=+t.dataset.i;all()}
+ else if(t.id==='suggest')suggest();else if(t.id==='stop'){CTL&&CTL.abort()}else if(t.id==='imp')importRows();else if(t.id==='addS')addSug();else if(t.id==='useErp')useP('erp');else if(t.id==='useCrp')useP('crp');else if(t.id==='add'){S.cs.push(mk('Company '+(S.cs.length+1)));S.a=S.cs.length-1;all()}
+ else if(t.id==='dup'){const d=JSON.parse(JSON.stringify(C()));d.name+=' copy';S.cs.push(d);S.a=S.cs.length-1;all()}
+ else if(t.id==='rm'){if(S.cs.length>1){S.cs.splice(S.a,1);S.a=0;all()}}
+ else if(t.id==='addPeer'){C().peers.push({n:'Peer '+(C().peers.length+1),b:1,d:25,e:100,t:25,v:0});document.getElementById('betaBody').innerHTML=betaBody();renderOut();save()}
+ else if(t.id==='indAdd'){indAdd()}else if(t.id==='indPeer'){indPeer()}else if(t.id==='indRetry'){delete INDE[C().ind.region];document.getElementById('betaBody').innerHTML=betaBody()}
+ else if(t.dataset.indel!==undefined){C().ind.rows.splice(+t.dataset.indel,1);document.getElementById('betaBody').innerHTML=betaBody();renderOut();save()}
+ else if(t.dataset.del!==undefined){C().peers.splice(+t.dataset.del,1);document.getElementById('betaBody').innerHTML=betaBody();renderOut();save()}
+});
+/* ---------- Industry benchmark beta (Damodaran, live) ---------- */
+const IND={},INDL={},INDE={},INDR={us:'US companies',global:'Global companies',europe:'Europe (includes UK)',japan:'Japan',ausnzcan:'Australia, NZ and Canada',emerging:'Emerging markets'};
+const indPick=x=>({name:x.name,n:x.n,b:x.beta,de:x.de,etr:x.etr,u:x.unlev,uc:x.unlevCash});
+const indBlank={name:'',n:'',b:0,de:0,etr:0,u:0,uc:0};
+function indBu(c){const rs=(c.ind.rows||[]).filter(x=>+x.w>0&&x.u>0),sw=rs.reduce((s,x)=>s+x.w,0);return sw>0?rs.reduce((s,x)=>s+x.w*(c.ind.cash?x.uc:x.u),0)/sw:NaN}
+function indBody(c){
+ const g=c.ind,d=IND[g.region];
+ if(!d&&!INDL[g.region]&&!INDE[g.region])setTimeout(indLoad,0);
+ const reg=`<div class="row" style="grid-template-columns:1fr 210px"><label>Companies in the data</label><select data-ind="region" aria-label="Industry data region">${Object.entries(INDR).map(([v,l])=>`<option value="${v}"${v===g.region?' selected':''}>${l}</option>`).join('')}</select></div>`;
+ if(INDE[g.region])return reg+`<div class="flag bad">${esc(INDE[g.region])}</div><div class="actions"><button id="indRetry">Try again</button></div>`;
+ const names=d?d.industries.map(x=>x.name):[];
+ const body=g.rows.map((r,i)=>{const list=(!r.name||names.includes(r.name))?names:[r.name].concat(names);
+  const opts=`<option value=""${r.name?'':' selected'}>Choose an industry</option>`+list.map(n=>`<option value="${esc(n)}"${n===r.name?' selected':''}>${esc(n)}</option>`).join('');
+  return `<tr><td><select data-ind="${i}.name" style="min-width:170px;max-width:220px" aria-label="Industry ${i+1}">${opts}</select></td><td><input type="number" step="5" data-ind="${i}.w" value="${r.w}" style="width:68px" aria-label="Weight ${i+1} (%)"></td><td>${r.u?r.n:''}</td><td>${r.u?f(r.b):''}</td><td>${r.u?f(r.de,1)+'%':''}</td><td>${r.u?f(g.cash?r.uc:r.u):''}</td><td><button data-indel="${i}" aria-label="Remove industry ${i+1}">x</button></td></tr>`}).join('');
+ return reg+(d?'':`<p class="note">Fetching Damodaran industry data...</p>`)+
+ `<div class="wide"><table class="peers"><thead><tr><th>Industry</th><th>Weight (%)</th><th>Firms</th><th>Levered beta</th><th>D/E</th><th>Unlevered beta used</th><th></th></tr></thead><tbody>${body||'<tr><td colspan="7"><span class="note">Add the industry, or industries, the business operates in.</span></td></tr>'}</tbody></table></div>
+ <div class="actions" style="margin-top:8px"><button id="indAdd"${d?'':' disabled'}>Add industry</button><button id="indPeer"${g.rows.some(r=>r.u>0)?'':' disabled'}>Add to peer set</button></div><div id="indMsg" class="note" aria-live="polite"></div>
+ <label style="display:flex;gap:8px;align-items:flex-start;margin-top:8px"><input type="checkbox" data-ind="cash" style="width:auto;margin-top:4px"${g.cash?' checked':''}><span>Use the beta corrected for cash, which describes the operating business only. It suits operating cash flows, as in an impairment test.</span></label>
+ ${d?`<p class="note">${esc(d.source)}, data as of ${esc(d.asOf)}. Each industry is an average of listed companies, unlevered with a marginal tax rate of ${d.marginalTax==null?'unknown':f(d.marginalTax,2)+'%'}${d.taxBasis==='implied'?' (worked out from the published figures)':''}. With more than one industry the unlevered betas are weighted, then relevered at the target above.</p>`:''}`;
+}
+async function indLoad(){
+ const c=C(),reg=c.ind.region;
+ if(c.betaMode!=='industry'||INDL[reg])return;
+ if(IND[reg]){indApply();return}
+ INDL[reg]=1;delete INDE[reg];
+ try{const r=await fetch((reg==='us'||reg==='global'?'/api/betas?region=':'/api/betasx?region=')+reg);if(!r.ok)throw r.status||0;const j=await r.json();if(!j||!Array.isArray(j.industries)||!j.industries.length)throw 1;IND[reg]=j;setTimeout(()=>{delete IND[reg]},21600000)}
+ catch(x){INDE[reg]=(x===1?'The data feed answered but had no industry table in it.':typeof x==='number'&&x>1?'The data feed returned an error (HTTP '+x+').':'Could not reach the data feed.')+' You can still use a peer set or type a beta in yourself.'}
+ INDL[reg]=0;indApply();
+}
+function indApply(){
+ const c=C(),d=IND[c.ind.region];
+ if(d){c.ind.rows.forEach(r=>{const x=d.industries.find(y=>y.name===r.name);if(x)Object.assign(r,indPick(x))});c.src=c.src||{};c.src.ibeta={s:d.source+(c.ind.cash?', beta corrected for cash':''),d:d.asOf}}
+ const b=document.getElementById('betaBody');if(b&&c.betaMode==='industry')b.innerHTML=betaBody();
+ renderOut();save();
+}
+function indEdit(t){
+ const g=C().ind,k=t.dataset.ind;
+ if(k==='region'){g.region=t.value;if(IND[g.region])indApply();else{document.getElementById('betaBody').innerHTML=betaBody();renderOut();save()}return}
+ if(k==='cash'){g.cash=t.checked?1:0;indApply();return}
+ const [i,p]=k.split('.'),r=g.rows[+i];if(!r)return;
+ if(p==='w'){r.w=t.value===''?0:parseFloat(t.value);renderOut();save()}
+ else if(p==='name'){const x=((IND[g.region]||{}).industries||[]).find(y=>y.name===t.value);Object.assign(r,x?indPick(x):indBlank);indApply()}
+}
+function indAdd(){const g=C().ind;if(!IND[g.region])return;g.rows.push(Object.assign({w:g.rows.length?0:100},indBlank));indApply()}
+function indPeer(){
+ const c=C(),d=IND[c.ind.region];if(!d)return;let n=0;
+ c.ind.rows.forEach(r=>{if(!(r.u>0))return;c.peers.push({n:'Industry: '+r.name+' ('+d.label+', '+d.asOf+')',b:r.b,d:r.de,e:100,t:d.marginalTax!=null?d.marginalTax:c.tax,v:1});n++});
+ const m=document.getElementById('indMsg');if(m)m.textContent=n?'Added '+n+' industry row'+(n>1?'s':'')+' to the peer set. Choose Peer set as the source to see and use them.':'Choose an industry first.';
+ save();
+}
+let SUG=null,CTL=null;
+const setBeta=()=>{const c=C();c.betaMode='peers';const s=document.querySelector('[data-k=betaMode]');if(s)s.value='peers';document.getElementById('betaBody').innerHTML=betaBody();renderOut();save()};
+async function suggest(){
+ const out=document.getElementById('sugOut'),c=C();
+ let sample=null;try{sample=await claude.use('sample')}catch(e){}
+ if(!sample){out.innerHTML='<div class="flag">Claude is not available in this view. Use the paste box instead.</div>';return}
+ CTL=new AbortController();document.getElementById('stop').hidden=false;out.textContent='Thinking...';
+ const n=parseInt(c.q.np)||6;
+ const prompt='You help a valuation analyst pick comparable listed companies for a WACC.\nCompany profile:\n'+Q.map(([k,l])=>l+' '+(c.q[k]||'not given')).join('\n')+'\n\nSuggest '+n+' comparable listed companies. You cannot browse, so use only what you know. Give approximate figures from your own knowledge in millions of the company reporting currency, and use null for anything you are not reasonably confident of. Never invent precise figures. Also give an equity risk premium for a mature market and a country risk premium for the main country, as percentages, or null.\nReturn ONLY JSON: {"peers":[{"name":"","country":"","currency":"","beta":0.0,"debt":0,"equity":0,"tax":0,"why":""}],"erp":0.0,"crp":0.0,"note":""}\nbeta is the levered equity beta, debt is total borrowings including leases, equity is market capitalisation, tax is the marginal tax rate in percent.';
+ try{SUG=await sample.json(prompt,{signal:CTL.signal});showSug()}
+ catch(e){out.innerHTML='<div class="flag bad">'+(e.code==='not_granted'?'Permission to use Claude was declined.':e.code==='cancelled'?'Stopped.':'Could not get suggestions ('+esc(e.code||'error')+'). Try again, or use the paste box.')+'</div>'}
+ finally{const b=document.getElementById('stop');if(b)b.hidden=true}
+}
+function showSug(){
+ const s=SUG||{},ps=Array.isArray(s.peers)?s.peers:[],out=document.getElementById('sugOut');
+ const v=x=>x==null||x===''?'?':esc(x);
+ out.innerHTML='<div class="flag">Unverified estimates from Claude\'s own knowledge, not live data. Check each against a filing or data provider.</div><div class="wide"><table class="peers"><thead><tr><th></th><th>Company</th><th>Beta</th><th>Debt</th><th>Equity</th><th>Tax %</th></tr></thead><tbody>'+ps.map((p,i)=>'<tr><td><input type="checkbox" data-s="'+i+'" '+(p.beta>0&&p.debt!=null&&p.equity>0?'checked':'')+' aria-label="Select"></td><td>'+esc(p.name||'')+'<small class="note"> '+esc(p.country||'')+' '+esc(p.currency||'')+'</small></td><td>'+v(p.beta)+'</td><td>'+v(p.debt)+'</td><td>'+v(p.equity)+'</td><td>'+v(p.tax)+'</td></tr>').join('')+'</tbody></table></div><div class="actions" style="margin-top:8px"><button id="addS">Add selected as peers</button>'+(s.erp!=null?'<button id="useErp">Use ERP '+esc(s.erp)+'%</button>':'')+(s.crp!=null?'<button id="useCrp">Use country premium '+esc(s.crp)+'%</button>':'')+'</div>'+(s.note?'<p class="note">'+esc(s.note)+'</p>':'');
+}
+function addSug(){
+ const ps=(SUG&&SUG.peers)||[];
+ document.querySelectorAll('[data-s]').forEach(b=>{if(!b.checked)return;const p=ps[+b.dataset.s];if(p&&p.beta>0&&p.equity>0)C().peers.push({n:String(p.name||'Peer'),b:+p.beta,d:+p.debt||0,e:+p.equity,t:p.tax!=null?+p.tax:C().tax,v:0})});
+ setBeta();
+}
+function useP(k){if(!SUG||SUG[k]==null)return;C()[k]=+SUG[k];const i=document.querySelector('[data-k='+k+']');if(i)i.value=C()[k];renderOut();save()}
+function importRows(){
+ const ta=document.getElementById('paste');let n=0;
+ ta.value.split(/\n/).forEach(l=>{const f=l.split(/[\t,;]+/).map(x=>x.trim());const b=parseFloat(f[1]),d=parseFloat(f[2]),e=parseFloat(f[3]);if(f[0]&&b>0&&e>0&&d>=0){const t=parseFloat(f[4]);C().peers.push({n:f[0],b,d,e,t:isFinite(t)?t:C().tax,v:1});n++}});
+ if(n){ta.value='';setBeta()}
+}
+const Z={beta:0,rf:0,erp:0,kd:0,tax:0,wd:0};let D={...Z};
+const SL=[['beta','Equity beta',-0.5,0.5,0.05,2,''],['rf','Risk-free rate',-2,2,0.1,2,'%'],['erp','Equity risk premium',-2,2,0.1,2,'%'],['kd','Pre-tax cost of debt',-2,2,0.1,2,'%'],['tax','Tax rate',-10,10,1,1,'%'],['wd','Debt weight (D/V)',-20,20,1,1,'%']];
+const SLA=()=>SL.filter(x=>!(C().basis==='ke'&&x[0]==='kd'));
+const sv=(k,r)=>({beta:r.bl,rf:r.rf,erp:r.erp,kd:r.kd,tax:r.t*100,wd:r.w*100})[k];
+const sg=(x,d)=>(x>=0?'+':'\u2212')+Math.abs(x).toFixed(d);
+function renderSens(){
+ document.getElementById('sens').innerHTML='<h2>Sensitivity analysis</h2><div class="sres" id="ss"></div><div id="sf" aria-live="polite"></div>'+SLA().map(([k,l,mn,mx,st,dp,u])=>`<div class="srow"><div class="sh"><b>${l}</b><span id="sv-${k}"></span></div><input type="range" data-sd="${k}" min="${mn}" max="${mx}" step="${st}" value="${D[k]}" aria-label="${l}: change from baseline"><div class="sh"><span>${sg(mn,dp)}${u}</span><span id="sa-${k}"></span><span>${sg(mx,dp)}${u}</span></div></div>`).join('')+'<div class="actions"><button id="sreset">Reset sliders</button></div><p class="note">Sliders flex the inputs without changing them. Each shows the value being tested and the effect of that slider alone. A risk-free move also moves the cost of debt when it is built from a spread. Beta moves apply after relevering; tax and debt weight also flow through the relevered beta.</p>';
+ updateSens();
+}
+function updateSens(){
+ const c=C(),b=calc(c),r=calc(c,D),m=c.basis==='ke'?'ke':'wacc',nm=m==='ke'?'cost of equity':'WACC',bm=b[m],rm=r[m],dw=rm-bm,ok=isFinite(dw)&&isFinite(bm)&&bm!==0;
+ const tb=tg(c.g,bm),tf=tg(c.g,rm);document.getElementById('sf').innerHTML=tf===2&&tb<2?'<div class="flag bad">At these slider settings the '+nm+' falls to '+f(rm,1)+'%, within 1 point of terminal growth of '+f(c.g,1)+'%. The terminal value breaks down here.</div>':'';
+ document.getElementById('ss').innerHTML=`<div><small>Baseline ${nm}</small><strong>${pc(bm)}</strong></div><div><small>Flexed ${nm}</small><strong>${pc(rm)}</strong></div><div><small>Change vs baseline</small><strong>${ok?sg(dw/bm*100,1)+'%':'n/a'}</strong><small>${ok?sg(dw,2)+' pts':''}</small></div>`;
+ SLA().forEach(([k,l,mn,mx,st,dp,u])=>{
+  document.getElementById('sv-'+k).textContent=f(sv(k,b),dp)+u+' \u2192 '+f(sv(k,r),dp)+u;
+  const a=calc(c,{...Z,[k]:D[k]})[m]-bm;
+  document.getElementById('sa-'+k).textContent=isFinite(a)?'alone: '+sg(a*100,0)+' bps':'';
+ });
+}
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.sd){D[t.dataset.sd]=parseFloat(t.value);updateSens()}});
+document.addEventListener('click',e=>{if(e.target.id==='sreset'){D={...Z};renderSens()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-basis]');if(b){C().basis=b.dataset.basis;renderBasis();renderForm();renderOut();renderSens();save()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.sv){const [k,p]=t.dataset.sv.split('.'),c=C();c.src=c.src||{};c.src[k]=c.src[k]||{};c.src[k][p]=t.value;renderOut();save()}});
+const tg=(g,rate)=>!isFinite(rate)?0:g>=rate-1?2:g>3?1:0;
+const SK=['rf','erp','crp','tax','beta','sp','kd'];
+function srcRow(k,l){if(!SK.includes(k))return '';const s=(C().src||{})[k]||{};return `<div class="src"><input data-sv="${k}.s" value="${esc(s.s||'')}" placeholder="Source, e.g. Bank of England gilt yields" aria-label="Source: ${esc(l)}"><input data-sv="${k}.d" value="${esc(s.d||'')}" placeholder="As at date" aria-label="As at date: ${esc(l)}"></div>`}
+const srcItems=(c,ke0)=>{const a=[['Risk-free rate','rf'],['Equity risk premium','erp']];if(c.crp)a.push(['Country premium','crp']);a.push(['Tax rate','tax']);if(c.betaMode==='direct')a.push(['Equity beta','beta']);if(c.betaMode==='industry')a.push(['Industry beta','ibeta']);if(!ke0)a.push(c.kdMode==='spread'?['Credit spread','sp']:['Cost of debt','kd']);return a};
+function srcHtml(c,ke0){return '<h2 style="margin-top:14px">Sources</h2><dl>'+srcItems(c,ke0).map(([l,k])=>{const s=(c.src||{})[k]||{};return '<dt>'+l+'</dt><dd>'+(s.s&&s.s.trim()?esc(s.s)+(s.d?', as at '+esc(s.d):''):'<span style="color:var(--warn)">No source recorded</span>')+'</dd>'}).join('')+'</dl>'}
+function renderBasis(){const c=C();document.getElementById('basis').innerHTML='<b>What are you valuing?</b><div class="tabs" role="radiogroup" aria-label="Valuation basis" style="margin:8px 0 0">'+[['wacc','The business as a whole','Discount rate: WACC'],['ke','Equity cash flows only','Discount rate: cost of equity']].map(([v,l,s])=>`<button class="tab" role="radio" aria-checked="${c.basis===v}" data-basis="${v}">${l}<small style="display:block;opacity:.8">${s}</small></button>`).join('')+'</div>'}
+let RF=null,RFM='uk',RFT='10';
+function rfLive(){if(RFM==='uk'&&RFT==='30')RFT='10';const o=(a,sel)=>a.map(([v,l])=>`<option value="${v}"${v===sel?' selected':''}>${l}</option>`).join('');return `<div class="src" style="grid-template-columns:minmax(0,1fr) 90px auto;margin-top:-6px"><select id="rfMkt" aria-label="Market for live rate">${o([['uk','UK gilts'],['us','US Treasuries']],RFM)}</select><select id="rfTen" aria-label="Maturity in years">${tenOpts()}</select><button id="rfGo">Use live rate</button></div><div id="rfMsg" class="note" style="margin:-6px 0 10px" aria-live="polite"></div>`}
+const RFTEN=[['5','5 yr'],['10','10 yr'],['20','20 yr'],['30','30 yr']];
+const tenOpts=()=>RFTEN.filter(x=>RFM!=='uk'||x[0]!=='30').map(([v,l])=>`<option value="${v}"${v===RFT?' selected':''}>${l}</option>`).join('');
+document.addEventListener('change',e=>{
+ if(e.target.id==='rfMkt'){RFM=e.target.value;if(RFM==='uk'&&RFT==='30')RFT='10';const t=document.getElementById('rfTen');if(t)t.innerHTML=tenOpts()}
+ if(e.target.id==='rfTen')RFT=e.target.value;
+});
+document.addEventListener('click',async e=>{
+ if(e.target.id!=='rfGo')return;
+ const m=document.getElementById('rfMsg');m.textContent='Fetching...';
+ let msg='';
+ try{
+  if(!RF){const r=await fetch('/api/riskfree');if(!r.ok)throw 0;RF=await r.json();setTimeout(()=>{RF=null},600000)}
+  const d=RF[RFM],v=d&&d.rates&&d.rates[RFT];
+  if(typeof v!=='number')throw 1;
+  const c=C();c.rf=v;c.src=c.src||{};c.src.rf={s:d.source+', '+RFT+'-year',d:d.asOf};
+  renderForm();renderOut();save();
+  msg='Set to '+v.toFixed(2)+'% (as at '+d.asOf+'). Check it is in the same currency as your cash flows.';
+ }catch(x){msg=x===1?'No rate available for that market and maturity. Try another, or type your own.':'Could not fetch live rates. Type the rate in yourself, or try again later.'}
+ const n=document.getElementById('rfMsg');if(n)n.textContent=msg;
+});
+let ERPD=null;
+function erpLive(){return `<div class="src" style="grid-template-columns:1fr;margin-top:-6px"><button id="erpGo">Use Damodaran implied ERP</button></div><div id="erpMsg" class="note" style="margin:-6px 0 10px" aria-live="polite"></div>`}
+document.addEventListener('click',async e=>{
+ if(e.target.id!=='erpGo')return;
+ const m=document.getElementById('erpMsg');m.textContent='Fetching...';
+ let msg='';
+ try{
+  if(!ERPD){const r=await fetch('/api/erp');if(!r.ok)throw r.status||0;ERPD=await r.json();setTimeout(()=>{ERPD=null},600000)}
+  const h=ERPD.headline;if(!h||typeof h.value!=='number')throw 1;
+  const c=C();c.erp=h.value;c.src=c.src||{};c.src.erp={s:ERPD.source+' ('+h.label+')',d:ERPD.asOf};
+  renderForm();renderOut();save();
+  const v=ERPD.measures.map(x=>x.value),lo=Math.min(...v),hi=Math.max(...v);
+  msg='Set to '+h.value.toFixed(2)+'% (as at '+ERPD.asOf+'). Damodaran\'s other methods range from '+lo.toFixed(2)+'% to '+hi.toFixed(2)+'%. This is a mature market premium: add any country premium separately below.';
+ }catch(x){msg=(x===1?'The data feed answered but had no premium in it.':typeof x==='number'&&x>1?'The data feed returned an error (HTTP '+x+').':'Could not reach the data feed.')+' Type the premium in yourself, or try again later.'}
+ const n=document.getElementById('erpMsg');if(n)n.textContent=msg;
+});
+const HELP={crp:`<b>Country risk premium</b><br>An extra return on equity for risk tied to the country where the cash flows arise, such as sovereign default risk or political and currency instability. It is not part of basic CAPM (risk-free rate + beta x equity risk premium), so leaving it at 0 gives plain CAPM.<br><br><b>Is it required?</b> No. For mainly UK or US cash flows many practitioners use none. Add it where there is real exposure to higher-risk countries, and avoid counting the same risk twice if your cash flows already include it: IAS 36 (Appendix A) says the discount rate should not double count risks already reflected in the cash flows.<br><br><b>Where the figure comes from.</b> The button reads Aswath Damodaran's country risk table (NYU Stern). It shows the Moody's rating, the default spread and the volatility-adjusted premium for the country you pick. The table is dated (shown after you click) and his mid-year Excel updates are not read, so check it is current enough. <a href="https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/ctryprem.html" target="_blank" rel="noopener">Open the source table</a><br><br><b>How it is used here.</b> It is added to the cost of equity as a flat amount: Ke = Rf + beta x ERP + country premium.`};
+const helpBtn=k=>`<button type="button" class="q" data-help="${k}" aria-expanded="false" aria-controls="help-${k}" aria-label="What is this?" style="padding:0 7px;border-radius:50%;font-size:12px;line-height:18px;margin-left:6px">?</button>`;
+const helpBox=k=>`<div class="flag" id="help-${k}" hidden style="margin:0 0 10px">${HELP[k]}</div>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-help]');if(!b)return;const x=document.getElementById('help-'+b.dataset.help);if(!x)return;x.hidden=!x.hidden;b.setAttribute('aria-expanded',String(!x.hidden))});
+let CRPD=null,CRPC='United Kingdom',CRPM='crp';
+function crpLive(){const o=(a,sel)=>a.map(([v,l])=>`<option value="${v}"${v===sel?' selected':''}>${l}</option>`).join('');return `<div class="src" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;margin-top:-6px"><select id="crpCty" aria-label="Country for country premium">${o([['United Kingdom','United Kingdom'],['United States','United States']],CRPC)}</select><select id="crpMeas" aria-label="Country premium measure">${o([['crp','Volatility-adjusted'],['spread','Default spread only']],CRPM)}</select><button id="crpGo">Use country premium</button></div><div id="crpMsg" class="note" style="margin:-6px 0 10px" aria-live="polite"></div>`}
+document.addEventListener('change',e=>{if(e.target.id==='crpCty')CRPC=e.target.value;if(e.target.id==='crpMeas')CRPM=e.target.value});
+document.addEventListener('click',async e=>{
+ if(e.target.id!=='crpGo')return;
+ const m=document.getElementById('crpMsg');m.textContent='Fetching...';
+ let msg='';
+ try{
+  if(!CRPD){const r=await fetch('/api/crp');if(!r.ok)throw r.status||0;CRPD=await r.json();setTimeout(()=>{CRPD=null},600000)}
+  const row=(CRPD.countries||[]).find(x=>x.country===CRPC),v=row&&(CRPM==='spread'?row.spread:row.crp);
+  if(typeof v!=='number')throw 1;
+  const c=C();c.crp=v;c.src=c.src||{};c.src.crp={s:CRPD.source+': '+row.country+', Moody\'s '+row.rating+', '+(CRPM==='spread'?'default spread only':'volatility-adjusted premium'),d:CRPD.asOf};
+  renderForm();renderOut();save();
+  msg='Set to '+v.toFixed(2)+'% ('+row.country+', rated '+row.rating+'). Table dated '+CRPD.asOf+'. '+CRPD.note+' Check it is the right country for where the cash flows arise.';
+ }catch(x){msg=(x===1?'The data feed answered but had no row for that country.':typeof x==='number'&&x>1?'The data feed returned an error (HTTP '+x+').':'Could not reach the data feed.')+' Type the premium in yourself, or try again later.'}
+ const n=document.getElementById('crpMsg');if(n)n.textContent=msg;
+});
+
+/* ---------- PDF export (Finance Quant Calc report) ---------- */
+let LASTFL=[];
+const EXO={inp:true,calc:true,peers:true,tax:true,sens:true,src:true,flags:true};
+const EXL=[['inp','Inputs and assumptions'],['calc','Calculation steps'],['peers','Peer set and beta'],['tax','Tax rate detail'],['sens','Sensitivity analysis'],['src','Sources'],['flags','Warnings and notes']];
+function renderExport(){
+ document.getElementById('exp').innerHTML='<h2>Export report</h2><p class="note" style="margin-top:0">Choose what goes in the PDF (the Excel file and memo include everything). The headline result is always included.</p>'+EXL.map(([k,l])=>`<div class="row" style="grid-template-columns:auto 1fr;margin-bottom:4px"><input type="checkbox" data-ex="${k}" ${EXO[k]?'checked':''} aria-label="${l}"><label>${l}</label></div>`).join('')+'<div class="actions" style="margin-top:10px"><button id="pdfGo">Download PDF</button><button id="xlGo">Download Excel</button><button id="memoGo">Download memo (Word)</button></div><div id="pdfMsg" class="note" aria-live="polite"></div>';
+}
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.ex;if(k)EXO[k]=e.target.checked});
+document.addEventListener('click',e=>{
+ if(e.target.id!=='pdfGo')return;
+ const m=document.getElementById('pdfMsg');
+ try{buildPdf();m.textContent='PDF downloaded.'}
+ catch(x){m.textContent=x&&x.message==='lib'?'The PDF tool did not load. Check your connection, refresh the page and try again.':'Could not create the PDF. Try again.'}
+});
+const PT=s=>String(s==null?'':s).replace(/[\u2212\u2013\u2014]/g,'-').replace(/\u00d7/g,'x').replace(/\u00f7/g,'/').replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/\u2192/g,'to').replace(/[^\x20-\x7e\xa3\n]/g,'?');
+function buildPdf(){
+ const J=window.jspdf&&window.jspdf.jsPDF;if(!J)throw new Error('lib');
+ const c=C(),r=calc(c),ke0=c.basis==='ke',m=ke0?'ke':'wacc',doc=new J({unit:'pt',format:'a4'});
+ const PW=595,PH=842,M=48,W=PW-2*M,TEAL=[11,110,92],INK=[18,36,31],MUT=[93,109,104],LN=[214,221,218],SOFT=[246,248,247],AMB=[194,133,26];
+ let y=0;
+ const col=a=>doc.setTextColor(a[0],a[1],a[2]);
+ const top=()=>{doc.setFillColor(TEAL[0],TEAL[1],TEAL[2]);doc.rect(0,0,PW,54,'F');doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(255,255,255);doc.text('Finance Quant Calc',M,34);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('WACC calculator report',PW-M,34,{align:'right'});y=86};
+ const need=h=>{if(y+h>PH-60){doc.addPage();top()}};
+ const rule=(w,c2)=>{doc.setDrawColor(c2[0],c2[1],c2[2]);doc.setLineWidth(w);doc.line(M,y,PW-M,y)};
+ const H=t=>{need(48);y+=8;doc.setFont('helvetica','bold');doc.setFontSize(12);col(TEAL);doc.text(PT(t),M,y);y+=6;rule(.8,LN);y+=16};
+ const P=(t,o)=>{o=o||{};const s=o.s||9.5;doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(s);col(o.c||INK);doc.splitTextToSize(PT(t),o.w||W).forEach(l=>{need(s+6);doc.text(l,o.x==null?M:o.x,y);y+=s+3.5});y+=o.g==null?4:o.g};
+ const KV=(k,v)=>{need(18);doc.setFont('helvetica','normal');doc.setFontSize(9.5);col(MUT);doc.text(PT(k),M,y);doc.setFont('helvetica','bold');col(INK);doc.text(PT(v),PW-M,y,{align:'right'});y+=5;rule(.4,LN);y+=12};
+ const TB=(hd,rows,w)=>{
+  const xs=[];let x=M;w.forEach(q=>{xs.push(x);x+=q*W});
+  const line=(cells,head)=>{need(20);doc.setFont('helvetica',head?'bold':'normal');doc.setFontSize(8.5);col(head?MUT:INK);
+   cells.forEach((t,i)=>{const s=doc.splitTextToSize(PT(t),w[i]*W-8)[0]||'';if(i===0)doc.text(s,xs[i],y);else doc.text(s,xs[i]+w[i]*W-4,y,{align:'right'})});
+   y+=5;rule(.4,LN);y+=12};
+  line(hd,true);rows.forEach(rw=>line(rw,false));y+=4};
+ top();
+ doc.setFont('helvetica','bold');doc.setFontSize(18);col(INK);doc.text(PT(c.name),M,y);y+=20;
+ P((ke0?'Cost of equity, for equity cash flows only':'Post-tax WACC, for the business as a whole')+'   |   Generated '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),{c:MUT,g:8});
+ doc.setFont('helvetica','bold');doc.setFontSize(34);col(TEAL);doc.text(pc(ke0?r.ke:r.wacc),M,y+28);y+=48;
+ if(!ke0){const eq=(1-r.w)*r.ke,db=r.w*r.kda,tot=eq+db||1;doc.setFillColor(TEAL[0],TEAL[1],TEAL[2]);doc.rect(M,y,W*eq/tot,12,'F');doc.setFillColor(AMB[0],AMB[1],AMB[2]);doc.rect(M+W*eq/tot,y,W*db/tot,12,'F');y+=26;P('Teal: equity contributes '+f(eq)+' points.   Amber: debt after tax contributes '+f(db)+' points.',{c:MUT,s:8.5,g:8})}
+ {const cv=ke0?'Apply this rate to cash flows to equity: after interest, tax and net borrowing, and adjusted for capex, working capital and one-offs. Do not apply it to EBITDA or to cash flows before interest.':'Apply this rate to unlevered, post-tax cash flows to the firm, adjusted for capex, working capital and one-offs. Do not apply it to raw EBITDA or accounting profit.';
+  doc.setFontSize(9);const ls=doc.splitTextToSize(PT(cv),W-24),h=ls.length*12.5+26;need(h+8);
+  doc.setFillColor(SOFT[0],SOFT[1],SOFT[2]);doc.rect(M,y,W,h,'F');doc.setFillColor(AMB[0],AMB[1],AMB[2]);doc.rect(M,y,4,h,'F');
+  doc.setFont('helvetica','bold');col(INK);doc.text('Apply this rate to adjusted cash flows, not raw EBITDA',M+14,y+16);doc.setFont('helvetica','normal');ls.forEach((l,i)=>doc.text(l,M+14,y+31+i*12.5));y+=h+14}
+ KV('Cost of equity',pc(r.ke));KV('Relevered equity beta',f(r.bl));
+ if(!ke0){KV('Cost of debt, after tax',pc(r.kda));KV('Weights: equity / debt',f((1-r.w)*100,1)+'% / '+f(r.w*100,1)+'%');KV('Approximate pre-tax rate',pc(r.pre))}
+ if(EXO.inp){H('Inputs and assumptions');
+  KV('Valuation basis',ke0?'Equity cash flows (cost of equity)':'Whole business (WACC)');
+  KV('Risk-free rate',pc(c.rf));KV('Equity risk premium',pc(c.erp));KV('Country or other premium',pc(c.crp));
+  KV('Debt weight, D/(D+E)',f(c.wd,1)+'%');KV('Tax rate used',f(c.tax,1)+'%');KV('Interest tax shield usable',c.shield?'Yes':'No');
+  KV('Equity beta source',c.betaMode==='peers'?'Peer set ('+r.n+' usable peers)':c.betaMode==='industry'?'Industry benchmark ('+((c.src.ibeta&&c.src.ibeta.s)||'Damodaran')+')':'Direct input');
+  if(!ke0)KV('Cost of debt basis',c.kdMode==='spread'?'Risk-free + credit spread ('+f(c.sp)+'%)':'Direct rate ('+f(c.kd)+'%)');
+  KV('Terminal growth rate',f(c.g,1)+'%')}
+ if(EXO.calc){H('Calculation steps');
+  if(c.betaMode==='industry'){P('1. Asset beta. Damodaran industry unlevered betas'+(c.ind.cash?' (corrected for cash)':'')+', weighted by the business mix, give '+f(r.bu)+'.');
+   P('2. Relevered equity beta = '+f(r.bu)+' x (1 + (1 - '+f(r.t*100,1)+'%) x '+f(r.de,3)+') = '+f(r.bl)+', at the target D/E.')}
+  else if(c.betaMode==='peers'){P('1. Asset beta. Each peer beta is unlevered as beta / (1 + (1 - tax) x D/E) using that peer\'s own D/E and tax rate. The median of '+r.n+' usable peers is '+f(r.bu)+'.');
+   P('2. Relevered equity beta = '+f(r.bu)+' x (1 + (1 - '+f(r.t*100,1)+'%) x '+f(r.de,3)+') = '+f(r.bl)+', at the target D/E.')}
+  else P('1. Equity beta entered directly, already at the target capital structure: '+f(r.bl)+'.');
+  P('3. Cost of equity = Rf + beta x ERP + premium = '+f(r.rf)+'% + '+f(r.bl)+' x '+f(r.erp)+'% + '+f(c.crp)+'% = '+pc(r.ke)+'.');
+  if(!ke0){P('4. Pre-tax cost of debt = '+(c.kdMode==='spread'?'Rf + credit spread = '+f(r.rf)+'% + '+f(c.sp)+'% = ':'direct input = ')+pc(r.kd)+'.');
+   P('5. After-tax cost of debt = '+pc(r.kd)+' x (1 - '+f(r.ts*100,1)+'%) = '+pc(r.kda)+'.');
+   P('6. WACC = E/V x Ke + D/V x Kd x (1 - t) = '+f((1-r.w)*100,1)+'% x '+pc(r.ke)+' + '+f(r.w*100,1)+'% x '+pc(r.kda)+' = '+pc(r.wacc)+'.');
+   P('The approximate pre-tax rate of '+pc(r.pre)+' divides by (1 - t), which is only a rough approximation. IAS 36 requires the pre-tax rate that gives the same value on pre-tax cash flows, found by iteration.',{c:MUT,s:8.5})}
+  const rate=ke0?r.ke:r.wacc,tl=tg(c.g,rate);
+  P('Terminal growth check: growth of '+f(c.g,1)+'% against a discount rate of '+f(rate,2)+'%. '+(tl===2?'Growth is within 1 point of the rate or above it, so the terminal value is unstable.':tl===1?'Growth is above about 3%, higher than long-run GDP growth in most economies. Needs a clear reason.':'No terminal growth warning.'))}
+ if(EXO.peers){H('Peer set and beta');
+  if(c.betaMode==='peers'){TB(['Peer','Levered beta','Debt','Equity','D/E','Tax %','Asset beta','Verified'],c.peers.map(p=>{const ok=p.b>0&&p.e>0;return [p.n,f(p.b),f(p.d,1),f(p.e,1),ok?f(p.d/p.e*100,1)+'%':'n/a',f(p.t,1),ok?f(p.b/(1+(1-p.t/100)*p.d/p.e)):'n/a',p.v?'Yes':'No']}),[.2,.12,.1,.12,.11,.09,.13,.13]);
+   P('Median asset beta '+f(r.bu)+' from '+r.n+' usable peers; '+r.nu+' not marked verified.',{c:MUT,s:8.5})}
+  else if(c.betaMode==='industry'){TB(['Industry','Weight %','Firms','Levered beta','D/E %','Unlevered beta used'],c.ind.rows.filter(x=>x.u>0).map(x=>[x.name,f(x.w,1),String(x.n),f(x.b),f(x.de,1)+'%',f(c.ind.cash?x.uc:x.u)]),[.34,.12,.1,.14,.14,.16]);
+   P('Weighted asset beta '+f(r.bu)+'. Source: '+((c.src.ibeta&&c.src.ibeta.s)||'Damodaran Online')+', data as of '+((c.src.ibeta&&c.src.ibeta.d)||'not recorded')+'. These are industry averages, not named peers.',{c:MUT,s:8.5})}
+  else P('The equity beta of '+f(r.bl)+' was entered directly, so no peer set was used.')}
+ if(EXO.tax){H('Tax rate');
+  KV('Country',(TAXC[c.taxCountry]||TAXC.other)[0]);KV('Rate basis',c.taxBasis==='eff'?'Entity\'s effective rate':'Statutory rate');KV('Rate used',f(c.tax,1)+'%');KV('Interest tax shield usable',c.shield?'Yes':'No');
+  P('The tax rate feeds the relevered beta and the after-tax cost of debt'+(ke0?'':' (and so the WACC)')+'.',{c:MUT,s:8.5})}
+ if(EXO.sens){H('Sensitivity analysis');
+  const b=calc(c);P('Each row flexes one input alone across the slider range, with all other inputs held at the baseline. Baseline '+(ke0?'cost of equity':'WACC')+': '+pc(b[m])+'.',{c:MUT,s:8.5});
+  TB(['Input flexed','Low case','Result','High case','Result'],SLA().map(([k,l,mn,mx,st,dp,u])=>{const lo=calc(c,{...Z,[k]:mn}),hi=calc(c,{...Z,[k]:mx});return [l,f(sv(k,lo),dp)+u,pc(lo[m]),f(sv(k,hi),dp)+u,pc(hi[m])]}),[.32,.17,.17,.17,.17])}
+ if(EXO.src){H('Sources');
+  srcItems(c,ke0).forEach(([l,k])=>{const s=(c.src||{})[k]||{};P(l+': '+(s.s&&s.s.trim()?s.s+(s.d?', as at '+s.d:''):'No source recorded'),{g:2})});y+=4}
+ if(EXO.flags){H('Warnings and notes');
+  if(LASTFL.length)LASTFL.forEach(t=>P('- '+t,{g:2}));else P('No warnings raised.');
+  y+=4;P('Cost of equity = Rf + beta x ERP + premium. WACC = E/V x Ke + D/V x Kd x (1 - t). Figures come from the inputs entered above; verify each against its source before relying on this report.',{c:MUT,s:8.5})}
+ const n=doc.getNumberOfPages();
+ for(let i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(LN[0],LN[1],LN[2]);doc.setLineWidth(.5);doc.line(M,PH-42,PW-M,PH-42);doc.setFont('helvetica','normal');doc.setFontSize(8);col(MUT);doc.text('Finance Quant Calc',M,PH-28);doc.text('Page '+i+' of '+n,PW-M,PH-28,{align:'right'})}
+ const slug=String(c.name).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'company';
+ doc.save('Finance-Quant-Calc-WACC-'+slug+'-'+new Date().toISOString().slice(0,10)+'.pdf');
+}
+/* ---------- Excel, memo, feedback ---------- */
+const fnm=(k,ext)=>'Finance-Quant-Calc-'+k+'-'+(String(C().name).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'company')+'-'+new Date().toISOString().slice(0,10)+'.'+ext;
+const dl=(name,blob)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
+const srcOf=(c,k)=>{const s=(c.src||{})[k]||{};return [s.s&&s.s.trim()?s.s:'No source recorded',s.d||'']};
+function buildXlsx(){
+ const X=window.XLSX;if(!X)throw new Error('lib');
+ const c=C(),r=calc(c),ke0=c.basis==='ke',direct=c.betaMode==='direct',n4=x=>isFinite(x)?Math.round(x*1e4)/1e4:'';
+ const peers=c.peers,ind=(c.ind.rows||[]).filter(x=>x.u>0&&+x.w>0);
+ const I=[['WACC calculator: '+c.name],['Generated '+new Date().toLocaleDateString('en-GB')+'. Values only. Percentages are whole numbers, so 4.5 means 4.5%.'],[],['Input','Value','Source','As at'],
+  ['Risk-free rate (%)',c.rf,...srcOf(c,'rf')],['Equity risk premium (%)',c.erp,...srcOf(c,'erp')],['Country or other premium (%)',c.crp,...srcOf(c,'crp')],['Tax rate (%)',c.tax,...srcOf(c,'tax')],
+  ['Debt weight D/(D+E) (%)',c.wd,'','']];
+ if(!ke0)I.push(['Pre-tax cost of debt (%)',n4(r.kd),c.kdMode==='spread'?'Risk-free rate plus credit spread of '+f(c.sp)+'%':'Entered directly',''],['Interest tax shield usable',c.shield?'Yes':'No','','']);
+ I.push([direct?'Equity beta (entered directly)':'Asset (unlevered) beta',n4(direct?+c.beta:r.bu),c.betaMode==='peers'?'Median of the peer set':c.betaMode==='industry'?'Weighted average of the industry benchmark':srcOf(c,'beta')[0],c.betaMode==='industry'?(c.src.ibeta||{}).d||'':srcOf(c,'beta')[1]]);
+ const Cl=[['Result','Value'],['Target D/E (ratio)',n4(r.de)],['Equity beta used',n4(r.bl)],['Cost of equity (%)',n4(r.ke)]];
+ if(!ke0)Cl.push(['Cost of debt after tax (%)',n4(r.kda)],['WACC (%)',n4(r.wacc)]);
+ Cl.push([],[ke0?'Basis: cost of equity, for equity cash flows only':'Basis: WACC, for the business as a whole'],['Apply to adjusted cash flows, not raw EBITDA.']);
+ if(LASTFL.length){Cl.push([],['Warnings and notes']);LASTFL.forEach(t=>Cl.push([t]))}
+ const wb=X.utils.book_new(),add=(rows,name,w)=>{const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=w.map(n=>({wch:n}));X.utils.book_append_sheet(wb,ws,name)};
+ add(I,'Inputs',[44,14,62,16]);add(Cl,'Results',[44,16]);
+ if(c.betaMode==='peers')add([['Peer','Levered beta','Debt','Equity','Tax %','Asset beta']].concat(peers.map(p=>[p.n,p.b,p.d,p.e,p.t,p.b>0&&p.e>0?n4(p.b/(1+(1-p.t/100)*p.d/p.e)):''])),'Peers',[34,14,12,12,10,12]);
+ if(c.betaMode==='industry')add([['Industry','Weight %','Firms','Levered beta','D/E %','Unlevered beta used']].concat(ind.map(x=>[x.name,+x.w,x.n,x.b,x.de,c.ind.cash?x.uc:x.u])),'Industry',[38,10,8,13,10,18]);
+ X.writeFile(wb,fnm('WACC','xlsx'));
+}
+function buildMemo(){
+ const c=C(),r=calc(c),ke0=c.basis==='ke',m=ke0?'ke':'wacc',E=esc,rate=ke0?r.ke:r.wacc;
+ const day=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+ const tr=(...a)=>'<tr>'+a.map((x,i)=>'<td'+(i?' style="text-align:right"':'')+'>'+E(x)+'</td>').join('')+'</tr>';
+ const th=(...a)=>'<tr>'+a.map((x,i)=>'<th'+(i?' style="text-align:right"':'')+'>'+E(x)+'</th>').join('')+'</tr>';
+ const srcT=k=>{const s=srcOf(c,k);return s[0]+(s[1]?', as at '+s[1]:'')};
+ const items=srcItems(c,ke0).map(([l,k])=>tr(l,k==='ibeta'?((c.src.ibeta&&c.src.ibeta.s)||'No source recorded'):srcT(k))).join('');
+ let beta='';
+ if(c.betaMode==='peers')beta='<p>The equity beta is derived from a peer set. Each peer beta is unlevered using that peer\'s own debt to equity ratio and tax rate, the median is taken ('+f(r.bu)+' from '+r.n+' usable peers), and it is relevered at the target structure.</p><table>'+th('Peer','Levered beta','Debt','Equity','Asset beta','Verified')+c.peers.map(p=>{const ok=p.b>0&&p.e>0;return tr(p.n,f(p.b),f(p.d,1),f(p.e,1),ok?f(p.b/(1+(1-p.t/100)*p.d/p.e)):'n/a',p.v?'Yes':'No')}).join('')+'</table>';
+ else if(c.betaMode==='industry')beta='<p>The equity beta is based on published industry averages ('+E((c.src.ibeta&&c.src.ibeta.s)||'Damodaran')+', as at '+E((c.src.ibeta&&c.src.ibeta.d)||'date not recorded')+'). These are industry averages and not a named peer set. The weighted asset beta of '+f(r.bu)+' is relevered at the target structure.</p><table>'+th('Industry','Weight %','Firms','Unlevered beta used')+c.ind.rows.filter(x=>x.u>0).map(x=>tr(x.name,f(x.w,1),String(x.n),f(c.ind.cash?x.uc:x.u))).join('')+'</table>';
+ else beta='<p>The equity beta of '+f(r.bl)+' was entered directly and is taken as already reflecting the target capital structure.</p>';
+ const bm=calc(c),sens='<table>'+th('Input flexed','Low case','Result','High case','Result')+SLA().map(([k,l,mn,mx,st,dp,u])=>{const lo=calc(c,{...Z,[k]:mn}),hi=calc(c,{...Z,[k]:mx});return tr(l,f(sv(k,lo),dp)+u,pc(lo[m]),f(sv(k,hi),dp)+u,pc(hi[m]))}).join('')+'</table>';
+ const steps=['Relevered equity beta: '+f(r.bl)+(c.betaMode==='direct'?' (entered directly).':' = '+f(r.bu)+' x (1 + (1 - '+f(r.t*100,1)+'%) x '+f(r.de,3)+').'),'Cost of equity = Rf + beta x ERP + premium = '+f(r.rf)+'% + '+f(r.bl)+' x '+f(r.erp)+'% + '+f(c.crp)+'% = '+pc(r.ke)+'.'];
+ if(!ke0)steps.push('After-tax cost of debt = '+pc(r.kd)+' x (1 - '+f(r.ts*100,1)+'%) = '+pc(r.kda)+'.','WACC = '+f((1-r.w)*100,1)+'% x '+pc(r.ke)+' + '+f(r.w*100,1)+'% x '+pc(r.kda)+' = '+pc(r.wacc)+'.');
+ const rg=tg(c.g,rate),html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>Discount rate memo</title><style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.4}h1{font-size:18pt;color:#0b6e5c}h2{font-size:13pt;color:#0b6e5c;margin-top:16pt}table{border-collapse:collapse;width:100%;margin:6pt 0}td,th{border:1px solid #bbb;padding:3pt 6pt;font-size:10pt;text-align:left}th{background:#eef1f0}.m td{border:none;padding:1pt 6pt 1pt 0}</style></head><body>'
+ +'<h1>Memo: discount rate for '+E(c.name)+'</h1><table class="m"><tr><td><b>To</b></td><td>[Reviewer]</td></tr><tr><td><b>From</b></td><td>[Preparer]</td></tr><tr><td><b>Date</b></td><td>'+day+'</td></tr><tr><td><b>Subject</b></td><td>'+(ke0?'Cost of equity':'Post-tax WACC')+' for '+E(c.name)+'</td></tr></table>'
+ +'<h2>1. Purpose and conclusion</h2><p>This memo documents the '+(ke0?'cost of equity, for discounting equity cash flows,':'post-tax weighted average cost of capital (WACC), for discounting the cash flows of the business as a whole,')+' of <b>'+pc(rate)+'</b>. [Add the purpose, for example an impairment test under IAS 36 or a valuation, and your conclusion.]</p>'
+ +'<h2>2. Basis of preparation</h2><p>This rate must be applied to cash flows that are adjusted for capex, working capital and one-offs, and not to raw EBITDA or accounting profit.'+(ke0?' It is a cost of equity, so it applies to cash flows after interest, tax and net borrowing.':' It applies to unlevered, post-tax cash flows to the firm. IAS 36 requires the pre-tax rate that gives the same value on pre-tax cash flows, which needs to be found by iteration; the approximate pre-tax rate here is '+pc(r.pre)+' and is only an approximation.')+'</p>'
+ +'<h2>3. Method</h2><p>Cost of equity = risk-free rate + beta x equity risk premium + any country premium.'+(ke0?'':' WACC = E/V x cost of equity + D/V x cost of debt x (1 - tax rate).')+'</p><ol>'+steps.map(s=>'<li>'+E(s)+'</li>').join('')+'</ol>'
+ +'<h2>4. Inputs and sources</h2><table>'+th('Input','Source')+items+'</table><table>'+th('Input','Value')+tr('Risk-free rate',pc(c.rf))+tr('Equity risk premium',pc(c.erp))+tr('Country or other premium',pc(c.crp))+tr('Tax rate',f(c.tax,1)+'%')+tr('Debt weight D/(D+E)',f(c.wd,1)+'%')+(ke0?'':tr('Pre-tax cost of debt',pc(r.kd))+tr('Interest tax shield usable',c.shield?'Yes':'No'))+tr('Terminal growth rate',f(c.g,1)+'%')+'</table>'
+ +'<h2>5. Equity beta</h2>'+beta
+ +'<h2>6. Sensitivity</h2><p>Each row flexes one input alone, with the others held at the baseline of '+pc(bm[m])+'.</p>'+sens
+ +'<h2>7. Matters requiring judgement</h2>'+(LASTFL.length?'<ul>'+LASTFL.map(t=>'<li>'+E(t)+'</li>').join('')+'</ul>':'<p>No warnings were raised by the calculator.</p>')+'<p>Terminal growth check: '+f(c.g,1)+'% against a discount rate of '+f(rate,2)+'%. '+(rg===2?'Growth is within 1 point of the rate or above it, so the terminal value is unstable.':rg===1?'Growth is above about 3%, which needs a clear reason.':'No warning.')+'</p>'
+ +'<h2>8. Review</h2><table><tr><td>Prepared by</td><td>[Name, date]</td></tr><tr><td>Reviewed by</td><td>[Name, date]</td></tr></table><p style="font-size:9pt;color:#5d6d68">Prepared with Finance Quant Calc from the inputs and sources above. Figures are only as good as those inputs: verify each against its source before relying on this memo.</p></body></html>';
+ dl(fnm('WACC-memo','doc'),new Blob(['\ufeff',html],{type:'application/msword'}));
+}
+document.addEventListener('click',e=>{
+ const id=e.target.id,m=document.getElementById('pdfMsg');
+ if(id==='xlGo'){try{buildXlsx();m.textContent='Excel file downloaded.'}catch(x){m.textContent=x&&x.message==='lib'?'The Excel tool did not load. Refresh the page and try again.':'Could not create the Excel file.'}}
+ if(id==='memoGo'){try{buildMemo();m.textContent='Memo downloaded. Open it in Word and complete the bracketed parts.'}catch(x){m.textContent='Could not create the memo.'}}
+});
+function renderFb(){document.getElementById('fb').innerHTML='<h2>Feedback</h2><p class="note" style="margin-top:0">Found a problem, or have an idea? Tell us and we will read it.</p><div class="row" style="grid-template-columns:1fr 160px"><label for="fbType">Type</label><select id="fbType"><option>Suggestion</option><option>Problem</option><option>Question</option></select></div><textarea id="fbMsg" maxlength="2000" aria-label="Your feedback"></textarea><input id="fbMail" type="email" placeholder="Email, if you would like a reply (optional)" aria-label="Email address (optional)" style="margin-top:8px"><input id="fbHp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px"><div class="actions" style="margin-top:8px"><button id="fbGo">Send feedback</button></div><div id="fbOut" class="note" aria-live="polite"></div>'}
+document.addEventListener('click',async e=>{
+ if(e.target.id!=='fbGo')return;
+ const out=document.getElementById('fbOut'),msg=document.getElementById('fbMsg').value.trim();
+ if(msg.length<3){out.textContent='Please write a few words first.';return}
+ out.textContent='Sending...';
+ try{const c=C(),r=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:document.getElementById('fbType').value,message:msg,email:document.getElementById('fbMail').value.trim(),hp:document.getElementById('fbHp').value,ctx:{basis:c.basis,beta:c.betaMode,region:c.ind&&c.ind.region}})});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw j.error||'error';
+  document.getElementById('fbMsg').value='';out.textContent='Thank you. Your feedback has been sent.';
+ }catch(x){out.textContent=typeof x==='string'&&x!=='error'?x:'Could not send feedback. Please try again later.'}
+});
+renderFb();
+all();
+</script><script src="signin.js"></script>
+</body></html>
