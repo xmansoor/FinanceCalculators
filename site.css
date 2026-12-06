@@ -17,6 +17,7 @@ select option{background:#0b1230;color:#eef2ff}
 .big{background:linear-gradient(90deg,#8fb4ff,#a98bff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .bar{border-radius:8px}
 .sres div,.flag{border-radius:10px}
+.wide thead th{background:#0b1230!important}
 .tbl tr[data-i]:hover{background:rgba(47,107,255,.1)}
 ::-webkit-scrollbar{height:10px;width:10px}::-webkit-scrollbar-thumb{background:#223468;border-radius:8px}
 /* shared header */
