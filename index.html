@@ -504,20 +504,20 @@ const dl=(name,blob)=>{const a=document.createElement('a');a.href=URL.createObje
 const srcOf=(c,k)=>{const s=(c.src||{})[k]||{};return [s.s&&s.s.trim()?s.s:'No source recorded',s.d||'']};
 function buildXlsx(){
  const X=window.XLSX;if(!X)throw new Error('lib');
- const c=C(),r=calc(c),ke0=c.basis==='ke',direct=c.betaMode==='direct',F=x=>({t:'n',f:x});
- const peers=c.peers,ind=(c.ind.rows||[]).filter(x=>x.u>0&&+x.w>0),ni=ind.length+1;
- const abeta=c.betaMode==='peers'?F('MEDIAN(Peers!F2:F'+(peers.length+1)+')'):c.betaMode==='industry'?F('SUMPRODUCT(Industry!B2:B'+ni+',Industry!F2:F'+ni+')/SUM(Industry!B2:B'+ni+')'):+c.beta;
- const I=[['WACC calculator: '+c.name],['Generated '+new Date().toLocaleDateString('en-GB')+'. Percentages are whole numbers, so 4.5 means 4.5%. The Calculation sheet uses live formulas: change a value here and it recalculates.'],[],['Input','Value','Source','As at'],
+ const c=C(),r=calc(c),ke0=c.basis==='ke',direct=c.betaMode==='direct',n4=x=>isFinite(x)?Math.round(x*1e4)/1e4:'';
+ const peers=c.peers,ind=(c.ind.rows||[]).filter(x=>x.u>0&&+x.w>0);
+ const I=[['WACC calculator: '+c.name],['Generated '+new Date().toLocaleDateString('en-GB')+'. Values only. Percentages are whole numbers, so 4.5 means 4.5%.'],[],['Input','Value','Source','As at'],
   ['Risk-free rate (%)',c.rf,...srcOf(c,'rf')],['Equity risk premium (%)',c.erp,...srcOf(c,'erp')],['Country or other premium (%)',c.crp,...srcOf(c,'crp')],['Tax rate (%)',c.tax,...srcOf(c,'tax')],
-  ['Debt weight D/(D+E) (%)',c.wd,'',''],['Pre-tax cost of debt (%)',r.kd,c.kdMode==='spread'?'Risk-free rate plus credit spread of '+f(c.sp)+'%':'Entered directly',''],['Interest tax shield usable (1 = yes, 0 = no)',c.shield?1:0,'',''],
-  [direct?'Equity beta (entered directly)':'Asset (unlevered) beta',abeta,c.betaMode==='peers'?'Median of the Peers sheet':c.betaMode==='industry'?'Weighted average of the Industry sheet':srcOf(c,'beta')[0],c.betaMode==='industry'?(c.src.ibeta||{}).d||'':srcOf(c,'beta')[1]]];
- const Cl=[['Step','Value'],['Target D/E (ratio)',F('Inputs!B9/(100-Inputs!B9)')],['Equity beta used',F(direct?'Inputs!B12':'Inputs!B12*(1+(1-Inputs!B8/100)*B2)')],['Cost of equity (%)',F('Inputs!B5+B3*Inputs!B6+Inputs!B7')]];
- if(!ke0)Cl.push(['Cost of debt after tax (%)',F('Inputs!B10*(1-Inputs!B11*Inputs!B8/100)')],['WACC (%)',F('(1-Inputs!B9/100)*B4+Inputs!B9/100*B5')]);
- Cl.push([],['Result shown on the page (%)',ke0?r.ke:r.wacc],[ke0?'Basis: cost of equity, for equity cash flows only':'Basis: WACC, for the business as a whole'],['Apply to adjusted cash flows, not raw EBITDA.']);
+  ['Debt weight D/(D+E) (%)',c.wd,'','']];
+ if(!ke0)I.push(['Pre-tax cost of debt (%)',n4(r.kd),c.kdMode==='spread'?'Risk-free rate plus credit spread of '+f(c.sp)+'%':'Entered directly',''],['Interest tax shield usable',c.shield?'Yes':'No','','']);
+ I.push([direct?'Equity beta (entered directly)':'Asset (unlevered) beta',n4(direct?+c.beta:r.bu),c.betaMode==='peers'?'Median of the peer set':c.betaMode==='industry'?'Weighted average of the industry benchmark':srcOf(c,'beta')[0],c.betaMode==='industry'?(c.src.ibeta||{}).d||'':srcOf(c,'beta')[1]]);
+ const Cl=[['Result','Value'],['Target D/E (ratio)',n4(r.de)],['Equity beta used',n4(r.bl)],['Cost of equity (%)',n4(r.ke)]];
+ if(!ke0)Cl.push(['Cost of debt after tax (%)',n4(r.kda)],['WACC (%)',n4(r.wacc)]);
+ Cl.push([],[ke0?'Basis: cost of equity, for equity cash flows only':'Basis: WACC, for the business as a whole'],['Apply to adjusted cash flows, not raw EBITDA.']);
  if(LASTFL.length){Cl.push([],['Warnings and notes']);LASTFL.forEach(t=>Cl.push([t]))}
  const wb=X.utils.book_new(),add=(rows,name,w)=>{const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=w.map(n=>({wch:n}));X.utils.book_append_sheet(wb,ws,name)};
- add(I,'Inputs',[44,14,62,16]);add(Cl,'Calculation',[44,16]);
- if(c.betaMode==='peers')add([['Peer','Levered beta','Debt','Equity','Tax %','Asset beta']].concat(peers.map((p,i)=>[p.n,p.b,p.d,p.e,p.t,F('IF(AND(B'+(i+2)+'>0,D'+(i+2)+'>0),B'+(i+2)+'/(1+(1-E'+(i+2)+'/100)*C'+(i+2)+'/D'+(i+2)+'),"")')])),'Peers',[34,14,12,12,10,12]);
+ add(I,'Inputs',[44,14,62,16]);add(Cl,'Results',[44,16]);
+ if(c.betaMode==='peers')add([['Peer','Levered beta','Debt','Equity','Tax %','Asset beta']].concat(peers.map(p=>[p.n,p.b,p.d,p.e,p.t,p.b>0&&p.e>0?n4(p.b/(1+(1-p.t/100)*p.d/p.e)):''])),'Peers',[34,14,12,12,10,12]);
  if(c.betaMode==='industry')add([['Industry','Weight %','Firms','Levered beta','D/E %','Unlevered beta used']].concat(ind.map(x=>[x.name,+x.w,x.n,x.b,x.de,c.ind.cash?x.uc:x.u])),'Industry',[38,10,8,13,10,18]);
  X.writeFile(wb,fnm('WACC','xlsx'));
 }
