@@ -60,6 +60,7 @@ h2{font-size:28px;margin:0 0 8px;letter-spacing:-.015em}.sub{color:var(--mut);ma
 .tool.soon{border-style:dashed;background:transparent}.tool.soon h3{color:var(--mut)}
 .none{display:none;color:var(--mut);margin-top:14px}
 .how{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}.how div{padding:24px}.how div+div{border-left:1px solid var(--line)}.how h3{margin:0 0 6px;font-size:18px}.how p{margin:0;color:var(--mut);font-size:14.5px}
+footer .ft{display:flex;justify-content:space-between;gap:10px 28px;flex-wrap:wrap}footer .fl{display:flex;gap:20px;flex-wrap:wrap}footer .fl a{color:#b6c4e8;text-decoration:none}footer .fl a:hover{color:#fff;text-decoration:underline}
 footer{border-top:1px solid rgba(88,118,210,.16);padding:24px 0 40px;color:#6f7da3;font-size:13.5px}
 @media (max-width:1060px){.quad,.tools{grid-template-columns:repeat(2,1fr)}.strip{grid-template-columns:repeat(2,1fr)}.say{grid-column:1/-1}.st{border-bottom:1px solid var(--line)}}
 @media (max-width:900px){.srch{display:none}.bar{justify-content:space-between}header .menu{display:inline-flex}nav{display:none;position:absolute;left:0;right:0;top:70px;flex-direction:column;gap:0;background:rgba(5,9,20,.97);padding:6px 28px 14px;border-bottom:1px solid var(--line)}nav.open{display:flex}nav a{padding:14px 0}.ink{display:none}.hero{grid-template-columns:1fr}.vis{aspect-ratio:auto;display:grid;grid-template-columns:1fr 1fr;gap:10px}#globe{position:static;grid-column:1/-1;width:100%;height:auto;aspect-ratio:1/.9}.fl,.tbl,.chart,.hand{position:static;width:auto}.chart,.hand,.f2{display:none}.how{grid-template-columns:1fr}.how div+div{border-left:0;border-top:1px solid var(--line)}}
@@ -206,7 +207,7 @@ h1 span{background-size:200% 100%;animation:shine 7s ease-in-out infinite altern
  </div>
 </div></section>
 </main>
-<footer><div class="wrap">FinQuant Labs. Calculators support professional judgement and are not advice. Verify inputs against their sources.</div></footer>
+<footer><div class="wrap ft"><span>&copy; <span id="yr">2026</span> FinQuant Labs. All rights reserved. Calculators support professional judgement and are not advice. Verify inputs against their sources.</span><span class="fl"><a href="about.html">About</a><a href="terms.html">Terms of use</a><a href="privacy.html">Privacy</a><a href="wacc.html#fb">Feedback</a></span></div></footer>
 
 <script>
 (function(){
@@ -262,6 +263,7 @@ h1 span{background-size:200% 100%;animation:shine 7s ease-in-out infinite altern
   else{ci-=2;if(ci<=0){ci=0;del=false;ei=(ei+1)%ex.length;ta.placeholder='e.g. ';return setTimeout(typeIt,450)}}
   ta.placeholder='e.g. '+w.slice(0,ci)+'|';setTimeout(typeIt,del?16:40)}
  if(!RM){ta.addEventListener('focus',function(){ta.placeholder='e.g. '+ex[ei]+'...'});setTimeout(typeIt,1600)}
+ var yr=document.getElementById('yr');if(yr)yr.textContent=new Date().getFullYear();
 })();
 </script>
 </body></html>
