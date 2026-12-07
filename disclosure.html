@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FRS 102 disclosure checklist with AI review | FinQuant Labs</title>
+<meta name="description" content="Check UK accounts against FRS 102 and Companies Act disclosure requirements. Scope the entity, upload the accounts, and an AI first-pass review flags missing disclosures with page references and quotes, ready for your workpaper.">
+<style>
+:root{--bg:#eef1f0;--card:#fff;--ink:#12241f;--mut:#5d6d68;--line:#d6ddda;--eq:#0b6e5c;--warn:#9a5b00;--bad:#b3261e;--ok:#1e7a4f;--soft:#f6f8f7;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1614;--card:#16211e;--ink:#e6eeeb;--mut:#93a39d;--line:#2a3833;--eq:#3fc2a6;--warn:#e8a64a;--bad:#ff8a80;--ok:#5fd39b;--soft:#1b2926}}
+:root:root{--ok:#5fd39b}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:0 0 4px;font-weight:600}h2{font-size:16px;margin:0 0 10px;font-weight:600}
+.sub{color:var(--mut);margin:0 0 16px;max-width:76ch}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab,button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:6px;cursor:pointer;min-height:40px}
+a.tab{text-decoration:none;display:inline-flex;align-items:center}
+button:disabled{opacity:.45;cursor:not-allowed}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--eq);outline-offset:1px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-bottom:14px}
+.card h2 .n{color:var(--mut);font-weight:500;font-size:13.5px;margin-left:8px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+label.f{display:grid;gap:5px;font-size:13.5px;color:var(--mut)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 16px}
+.qs{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:0 22px;margin-top:6px}
+.q{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.q[hidden]{display:none}.q span:first-child{font-size:14.5px}
+.yn{display:inline-flex;gap:4px;flex:none}.yn button{min-width:58px}
+.yn button[aria-pressed="true"]{background:linear-gradient(135deg,#2f6bff,#8b5cf6);color:#fff;border-color:transparent}
+.note{color:var(--mut);font-size:13px;margin:10px 0 0}
+.applies{margin-top:14px;font-weight:600;font-size:16.5px}.applies em{font-style:normal;color:var(--mut);font-weight:400;font-size:13.5px}
+.drop{display:grid;place-items:center;text-align:center;gap:6px;border:2px dashed var(--line);border-radius:12px;padding:26px 16px;cursor:pointer}
+.drop.on{border-color:var(--eq)}.drop b{font-size:16.5px}
+textarea{min-height:100px;resize:vertical}
+.run{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.go{background:#2f6bff;color:#fff;border-color:transparent;font-weight:600}
+.pbar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;flex:1 1 200px}.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2f6bff,#8b5cf6);transition:width .3s}
+.sum{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.sum button{text-align:left;padding:10px 12px;min-height:0}
+.sum button[aria-pressed="true"]{border-color:var(--eq)}
+.sum b{display:block;font-size:28px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}.sum span{font-size:12.5px;color:var(--mut)}
+.sum .m b{color:var(--bad)}.sum .c b{color:var(--warn)}.sum .k b{color:var(--ok)}
+@media (max-width:760px){.sum{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.tools input{flex:1 1 220px;width:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12.5px;color:var(--mut);font-weight:600;padding:8px;border-bottom:1px solid var(--line)}
+td{padding:11px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.ref{font-weight:600;white-space:nowrap}
+.req b{display:block;font-weight:500}.req small{display:block;color:var(--mut);margin-top:3px;font-size:12.5px}
+.dr{display:inline-block;margin-top:4px;font-size:12px;font-weight:600;color:var(--warn)}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:600;font-size:12.5px;white-space:nowrap;border:1px solid currentColor}
+.p-missing{color:var(--bad)}.p-consider{color:var(--warn)}.p-met{color:var(--ok)}.p-na,.p-unclear,.p-pending,.p-immaterial{color:var(--mut)}
+.ev{margin-top:6px;font-size:13px}.ev q{display:block;color:var(--mut);font-style:italic;margin:3px 0}.okq{color:var(--ok);font-weight:600}.badq{color:var(--bad);font-weight:600}
+.rv{display:grid;gap:6px;min-width:170px}.rv select,.rv input[type=text]{font-size:14px;padding:6px 8px}.rv label{display:flex;gap:8px;align-items:center;font-size:13px}.rv input[type=checkbox]{width:auto}
+.empty{padding:24px;text-align:center;color:var(--mut)}
+@media (max-width:640px){.stk thead{display:none}.stk tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stk td{display:flow-root;border:0;padding:4px 0;padding-left:6.5em}.stk td::before{content:attr(data-l);float:left;width:6em;margin-left:-6.5em;color:var(--mut);font-size:12px}}
+[hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body><main>
+<nav class="tabs" aria-label="Tools"><a class="tab" href="wacc.html">WACC</a><a class="tab" href="ibr.html">IBR</a><a class="tab" href="eir.html">EIR</a><a class="tab" href="disclosure.html" aria-current="page">Disclosure check</a></nav>
+<h1>FRS 102 disclosure checklist</h1>
+<p class="sub">Scope the entity, add the accounts, and an AI first-pass review checks each relevant FRS 102 and Companies Act disclosure. It flags what's missing with page references and quotes. You review every finding and export the workpaper. It supports your judgement and doesn't replace it.</p>
+
+<div class="card" id="scope">
+ <h2>1. Scope the entity<span class="n">Only the requirements that apply are checked</span></h2>
+ <div class="two"><label class="f">Entity name<input id="ent" autocomplete="off" placeholder="e.g. Example Trading Ltd"></label><label class="f">Start of the accounting period<input id="s02" type="date"></label></div>
+ <div class="qs" id="qs"></div>
+ <div class="two" style="margin-top:12px"><label class="f">Materiality (optional, £)<input id="mat" inputmode="numeric" placeholder="e.g. 25000"></label><label class="f">Basis of materiality<input id="matb" placeholder="e.g. 2% of turnover"></label></div>
+ <p class="note">Materiality is for your reference: nothing is hidden automatically. Mark findings as immaterial in step 3 using your judgement. Company law disclosures can be required whatever their size.</p>
+ <div class="applies" id="applies">Loading the checklist…</div>
+</div>
+
+<div class="card" id="acc">
+ <h2>2. Add the accounts<span class="n">A PDF with selectable text, or paste the text</span></h2>
+ <label class="drop" id="drop"><input type="file" id="file" accept="application/pdf" hidden><b>Choose or drop a PDF</b><span class="note" style="margin:0">The PDF is read in your browser. Only its text is sent for review, and it isn't stored.</span></label>
+ <p class="note">Or paste the accounts text. Lines like "Page 3" keep the page references.</p>
+ <textarea id="paste" placeholder="Paste the full text of the accounts here" aria-label="Accounts text"></textarea>
+ <p id="docst" class="note" style="font-weight:600;color:var(--ink)">No accounts added yet.</p>
+ <div class="run"><button class="go" id="go" disabled>Run AI review</button><button id="stop" hidden>Stop</button><div class="pbar" id="bar" hidden><i></i></div><span id="prog" class="note" style="margin:0"></span></div>
+ <p class="note">Sign-in required. Each review uses part of your free daily AI allowance. Small-company (Section 1A) requirements are reviewed against sources. Full FRS 102 requirements are still drafts and are labelled.</p>
+</div>
+
+<div class="card" id="res">
+ <h2>3. Review the findings<span class="n" id="resn"></span></h2>
+ <div class="sum" id="sum"></div>
+ <div class="tools"><input id="q" type="search" placeholder="Search requirements, references or findings" aria-label="Search"><button class="go" id="exp">Download workpaper (CSV)</button><button id="cpy">Copy issues list</button><span id="expst" class="note" style="margin:0"></span></div>
+ <table class="stk"><thead><tr><th>Ref</th><th>Requirement</th><th>Finding</th><th>Reviewer</th></tr></thead><tbody id="tb"></tbody></table>
+</div>
+<p class="note">Sources: FRS 102 paragraph references from the FRC 2027 taxonomy. Section 1A and Companies Act requirements checked against legislation.gov.uk and the FRC Periodic Review 2024 amendments. Requirement wording is a paraphrase, not the standard's text. The AI can be wrong: every quote is checked against your text, and any quote not found is flagged.</p>
+</main>
+<script src="lib/pdf.min.js" defer></script>
+<script src="signin.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const QS=[['s01','Small company applying Section 1A?'],['s03','Early adopted the 2024 amendments?'],['s04','Financial institution (bank, building society, etc.)?'],['s10','Group (consolidated) accounts?'],['s05','Qualifying entity using reduced disclosures?'],['s06','…taking the cash flow statement exemption (1.12(b))?','s05'],['s07','…taking the Sections 11 and 12 exemption (1.12(c))?','s05'],['s08','…taking the share-based payment exemption (1.12(d))?','s05'],['s09','…taking the key management personnel exemption (1.12(e))?','s05'],['s11','Direct method used for operating cash flows?']];
+let A={s01:'Y'},ROWS=[],DOC=null,RES={},REV={},filt='all',stopped=false;
+const LS='fq-disclosure.v1';
+try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s){A=s.A||A;$('#ent').value=s.ent||'';$('#s02').value=s.s02||'';$('#mat').value=s.mat||'';$('#matb').value=s.matb||''}}catch(e){}
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify({A,ent:$('#ent').value,s02:$('#s02').value,mat:$('#mat').value,matb:$('#matb').value}))}catch(e){}};
+function regime(){if(A.s03==='Y')return'New';const d=$('#s02').value;if(!d)return'Both';return d>='2026-01-01'?'New':'Old'}
+function cond(t){const y=k=>A[k]==='Y',rg=regime();
+ return({FULL:!y('s01'),SMALL:y('s01'),CA_ALL:true,CA_NOTSMALL:!y('s01'),OLD:rg!=='New',NEW:rg!=='Old',FIN:y('s04'),QE:y('s05'),QEB:y('s05')&&y('s06'),QEC:y('s05')&&y('s07'),QED:y('s05')&&y('s08'),QEE:y('s05')&&y('s09'),NOT_QEC:!(y('s05')&&y('s07')&&!y('s04')),NOT_QED:!(y('s05')&&y('s08')),NOT_QEE:!(y('s05')&&y('s09')),GROUP:y('s10'),CFS:!(y('s01')||(y('s05')&&y('s06'))),DIRECT:y('s11'),ENC:true})[t]}
+const inScope=()=>ROWS.filter(r=>r.g.every(cond));
+const absentAs=r=>r.a==='ENC'?(regime()==='Old'?'Consider':'Missing'):r.a;
+function drawQs(){
+ $('#qs').innerHTML=QS.map(([k,t,dep])=>`<div class="q" ${dep&&A[dep]!=='Y'?'hidden':''}><span>${esc(t)}</span><span class="yn" role="group" aria-label="${esc(t)}">${['Y','N'].map(v=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${(A[k]||'N')===v}">${v==='Y'?'Yes':'No'}</button>`).join('')}</span></div>`).join('');
+ if(!ROWS.length)return;const sc=inScope(),rv=sc.filter(r=>r.rv).length,rg=regime();
+ $('#applies').innerHTML=`${sc.length} requirements apply <em>· ${rv} reviewed against sources, ${sc.length-rv} draft · ${rg==='Both'?'enter the period start to choose old or amended lease and revenue rules':rg==='New'?'amended 2026 rules':'pre-2026 rules'}</em>`}
+$('#qs').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;A[b.dataset.k]=b.dataset.v;save();drawQs();drawRes()});
+['#s02','#ent','#mat','#matb'].forEach(id=>$(id).addEventListener('input',()=>{save();drawQs();drawRes()}));
+
+function setDoc(pages,label){DOC={pages,label,chars:pages.reduce((n,p)=>n+p.t.length,0)};RES={};
+ $('#docst').textContent=`${label}: ${pages.length} page${pages.length===1?'':'s'}, ${DOC.chars.toLocaleString('en-GB')} characters of text.`+(DOC.chars<500?' Very little text found: is it a scanned PDF? Paste the text instead.':'')+(DOC.chars>200000?' This is longer than one review can take, so only the first 200,000 characters will be checked.':'');
+ $('#go').disabled=DOC.chars<200;drawRes()}
+async function readPdf(f){$('#docst').textContent='Reading the PDF…';
+ try{if(!window.pdfjsLib)throw new Error('the PDF reader is still loading, try again in a moment');
+  pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,pages=[];
+  for(let i=1;i<=pdf.numPages;i++){const c=await (await pdf.getPage(i)).getTextContent();let t='',ly=null;
+   for(const it of c.items){const y=it.transform?it.transform[5]:null;if(ly!==null&&y!==null&&Math.abs(y-ly)>2)t+='\n';else if(t&&!t.endsWith(' '))t+=' ';t+=it.str;ly=y}
+   pages.push({n:i,t:t.replace(/[ \t]+/g,' ').trim()});$('#docst').textContent=`Reading the PDF… page ${i} of ${pdf.numPages}`}
+  setDoc(pages,f.name)}catch(e){$('#docst').textContent='Could not read that PDF ('+e.message+'). Try pasting the text instead.'}}
+$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(f)readPdf(f)});
+const dz=$('#drop');['dragover','dragenter'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('on')}));['dragleave','drop'].forEach(t=>dz.addEventListener(t,()=>dz.classList.remove('on')));
+dz.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)readPdf(f)});
+$('#paste').addEventListener('input',e=>{const v=e.target.value.trim();if(!v){DOC=null;$('#docst').textContent='No accounts added yet.';$('#go').disabled=true;return}
+ const parts=v.split(/^\s*page\s+(\d+)\b.*$/im);let pages=[];
+ if(parts.length>1){for(let i=1;i<parts.length;i+=2)pages.push({n:+parts[i],t:(parts[i+1]||'').trim()});if(parts[0].trim())pages.unshift({n:0,t:parts[0].trim()})}else pages=[{n:1,t:v}];
+ setDoc(pages,'Pasted text')});
+
+const norm=s=>String(s||'').toLowerCase().replace(/[‘’]/g,"'").replace(/[^a-z0-9£%.']+/g,' ').trim();
+function verify(quote,page){if(!quote)return null;const q=norm(quote);if(q.length<8)return null;const p=DOC.pages.find(x=>x.n==page);if(p&&norm(p.t).includes(q))return{ok:true,page};const any=DOC.pages.find(x=>norm(x.t).includes(q));return any?{ok:true,page:any.n,moved:true}:{ok:false}}
+function docText(){let out='';for(const p of DOC.pages){const s=`\n=== Page ${p.n} ===\n${p.t}\n`;if(out.length+s.length>200000)break;out+=s}return out}
+const ERR={sign_in_required:'Please sign in to run the review.',ai_daily_limit:'You have used today’s AI review allowance. Try again tomorrow.',daily_limit:'Daily limit reached. Try again tomorrow.',ai_not_configured:'The AI review is not switched on yet on this site.',ai_busy:'The AI service is busy. Wait a minute and run again.',too_much_text:'The accounts are too long for one review.'};
+$('#go').addEventListener('click',async()=>{
+ const sc=inScope();if(!DOC||!sc.length)return;
+ const text=docText(),B=10,batches=[];for(let i=0;i<sc.length;i+=B)batches.push(sc.slice(i,i+B));
+ const ctx={entity:$('#ent').value,small:A.s01==='Y',start:$('#s02').value,group:A.s10==='Y'};
+ RES={};stopped=false;$('#go').disabled=true;$('#stop').hidden=false;$('#bar').hidden=false;$('#bar i').style.width='0';drawRes();
+ let done=0,failed=0,halt='';
+ for(const batch of batches){if(stopped)break;
+  $('#prog').textContent=`Checking ${batch[0].id} to ${batch[batch.length-1].id} · batch ${done+1} of ${batches.length}`;
+  try{const r=await fetch('/api/disclosure',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:batch.map(x=>x.id),text,ctx})});
+   const j=await r.json().catch(()=>({}));
+   if(!r.ok){if(ERR[j.error]&&j.error!=='ai_busy'){halt=ERR[j.error];break}throw new Error(ERR[j.error]||('error '+r.status))}
+   for(const o of j.results){const v=o.status==='met'?verify(o.quote,o.page):null;RES[o.id]={st:o.status,page:v&&v.ok?v.page:o.page,quote:o.quote,note:o.note,v}}
+  }catch(e){failed++;for(const x of batch)RES[x.id]={st:'unclear',note:'This batch failed ('+e.message+'). Run again to retry.'}}
+  done++;$('#bar i').style.width=(100*done/batches.length)+'%';drawRes()}
+ $('#go').disabled=false;$('#stop').hidden=true;
+ $('#prog').textContent=halt||(stopped?'Stopped. Results so far are kept.':`Done: ${Object.keys(RES).length} requirements checked`+(failed?`, ${failed} batch(es) failed`:'')+'.')});
+$('#stop').addEventListener('click',()=>{stopped=true;$('#prog').textContent='Stopping after this batch…'});
+
+const LAB={missing:'Missing',consider:'Consider',met:'Met',na:'Not applicable',unclear:'Unclear',immaterial:'Immaterial',pending:'Not checked'};
+function outcome(r){const rv=REV[r.id]||{};if(rv.imm)return'immaterial';if(rv.c)return rv.c;const x=RES[r.id];if(!x)return'pending';return x.st==='missing'?absentAs(r).toLowerCase():x.st}
+function drawRes(){if(!ROWS.length)return;
+ const sc=inScope(),q=norm($('#q').value),cnt={};sc.forEach(r=>{const o=outcome(r);cnt[o]=(cnt[o]||0)+1});
+ $('#sum').innerHTML=[['missing','m'],['consider','c'],['unclear',''],['met','k'],['na',''],['immaterial','']].map(([k,c])=>`<button type="button" class="${c}" data-f="${k}" aria-pressed="${filt===k}"><b>${cnt[k]||0}</b><span>${LAB[k]}</span></button>`).join('');
+ $('#resn').textContent=Object.keys(RES).length?`${sc.length} requirements · ${cnt.pending||0} not checked`:`${sc.length} requirements · run the AI review, or use this as a manual checklist`;
+ let list=sc.filter(r=>filt==='all'||outcome(r)===filt);
+ if(q)list=list.filter(r=>norm(r.id+' '+r.l+' '+r.w+' '+r.law+' '+(RES[r.id]?.note||'')+' '+(RES[r.id]?.quote||'')).includes(q));
+ const ord={missing:0,consider:1,unclear:2,pending:3,met:4,na:5,immaterial:6};if(Object.keys(RES).length)list=[...list].sort((a,b)=>ord[outcome(a)]-ord[outcome(b)]);
+ $('#tb').innerHTML=list.length?list.map(r=>{const x=RES[r.id],o=outcome(r),rv=REV[r.id]||{};
+  const ev=x?`${x.page!=null?`<div>Page ${esc(x.page)}${x.v&&x.v.moved?' (located by quote)':''}</div>`:''}${x.quote?`<q>${esc(x.quote)}</q>${x.v?(x.v.ok?'<span class="okq">✓ quote found in the accounts</span>':'<span class="badq">Quote not found in the text: check this</span>'):''}`:''}${x.note?`<div>${esc(x.note)}</div>`:''}`:'';
+  return `<tr><td class="ref" data-l="Ref">${esc(r.id)}</td><td class="req" data-l="Requirement"><b>${esc(r.l)}</b><small>Applies when: ${esc(r.w)}</small>${r.law?`<small>${esc(r.law)}</small>`:''}${r.rv?'':'<span class="dr">Draft requirement, not yet reviewed</span>'}${r.a!=='Missing'&&!x?`<small>If absent: ${esc(absentAs(r))}</small>`:''}</td>
+  <td data-l="Finding"><span class="pill p-${o}">${LAB[o]}</span>${rv.c||rv.imm?'<small class="note" style="display:block;margin:4px 0 0">Reviewer override</small>':''}<div class="ev">${ev}</div></td>
+  <td data-l="Reviewer"><div class="rv"><select data-id="${esc(r.id)}" data-k="c" aria-label="Reviewer conclusion for ${esc(r.id)}"><option value="">Accept AI finding</option>${['met','missing','consider','na'].map(v=>`<option value="${v}" ${rv.c===v?'selected':''}>${LAB[v]}</option>`).join('')}</select><label><input type="checkbox" data-id="${esc(r.id)}" data-k="imm" ${rv.imm?'checked':''}> Immaterial</label><input type="text" data-id="${esc(r.id)}" data-k="n" placeholder="Reviewer note" value="${esc(rv.n||'')}"></div></td></tr>`}).join(''):`<tr><td colspan="4" class="empty">Nothing to show for this filter.</td></tr>`}
+$('#sum').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;filt=filt===b.dataset.f?'all':b.dataset.f;drawRes()});
+$('#q').addEventListener('input',drawRes);
+$('#tb').addEventListener('change',e=>{const t=e.target,id=t.dataset.id;if(!id)return;const rv=REV[id]=REV[id]||{};if(t.dataset.k==='c')rv.c=t.value;if(t.dataset.k==='imm')rv.imm=t.checked;if(t.dataset.k==='n')rv.n=t.value;drawRes()});
+
+function csv(){const c=v=>`"${String(v??'').replace(/"/g,'""')}"`,sc=inScope();
+ const head=[['Entity',$('#ent').value],['Period start',$('#s02').value],['Regime',A.s01==='Y'?'FRS 102 Section 1A (small)':'Full FRS 102'],['Rules',regime()],['Materiality',$('#mat').value],['Materiality basis',$('#matb').value],['Accounts reviewed',DOC?DOC.label:''],['Prepared',new Date().toLocaleDateString('en-GB')+' (AI first-pass review via FinQuant Labs; reviewer conclusions below)'],[]];
+ const cols=['Ref','Section','Requirement','Applies when','Legal reference','Checklist row status','AI finding','Page','Evidence quote','Quote verified','AI note','Reviewer conclusion','Immaterial','Reviewer note','Final outcome'];
+ const lines=sc.map(r=>{const x=RES[r.id]||{},rv=REV[r.id]||{};return[r.id,r.t,r.l,r.w,r.law,r.rv?'Reviewed':'Draft',x.st?LAB[x.st==='missing'?absentAs(r).toLowerCase():x.st]:'Not checked',x.page??'',x.quote||'',x.v?(x.v.ok?'Yes':'No'):'',x.note||'',rv.c?LAB[rv.c]:'',rv.imm?'Yes':'',rv.n||'',LAB[outcome(r)]]});
+ return '﻿'+[...head.map(r=>r.map(c).join(',')),cols.map(c).join(','),...lines.map(r=>r.map(c).join(','))].join('\r\n')}
+$('#exp').addEventListener('click',()=>{const name=(($('#ent').value||'Disclosure check').replace(/[^A-Za-z0-9 ._-]/g,'').trim()||'Disclosure check')+' disclosure workpaper.csv';
+ const u=URL.createObjectURL(new Blob([csv()],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);$('#expst').textContent='Workpaper downloaded.'});
+$('#cpy').addEventListener('click',async()=>{const iss=inScope().filter(r=>['missing','consider','unclear'].includes(outcome(r)));
+ const t=iss.length?iss.map(r=>`${LAB[outcome(r)]}: ${r.id} - ${r.l}${RES[r.id]?.note?` (${RES[r.id].note})`:''}`).join('\n'):'No issues flagged.';
+ try{await navigator.clipboard.writeText(t);$('#expst').textContent=`Copied ${iss.length} issue${iss.length===1?'':'s'}.`}catch(e){$('#expst').textContent='Copy was blocked by the browser.'}});
+
+drawQs();
+fetch('disclosure-rows.json').then(r=>r.json()).then(d=>{ROWS=d;drawQs();drawRes()}).catch(()=>{$('#applies').textContent='The checklist failed to load. Refresh the page.'});
+}
+</script>
+</body></html>
