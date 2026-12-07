@@ -190,8 +190,8 @@
       '<label class="f">Name<input type="text" name="name" autocomplete="name" required></label>' +
       '<label class="f">Email<input type="email" name="email" autocomplete="email" required></label>' +
       '<div id="ag-hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>' +
-      '<label class="ck"><input type="checkbox" name="consent" required><span>I agree that Abacus Labs stores my name and email so I can use this tool.</span></label>' +
-      '<label class="ck"><input type="checkbox" name="dataUse"><span>Optional: Abacus Labs may keep the figures I enter (company, rates, peer choices, results) to improve the tool and for research. This never includes my name or email.</span></label>' +
+      '<label class="ck"><input type="checkbox" name="consent" required><span>I agree that FinQuant Labs stores my name and email so I can use this tool.</span></label>' +
+      '<label class="ck"><input type="checkbox" name="dataUse"><span>Optional: FinQuant Labs may keep the figures I enter (company, rates, peer choices, results) to improve the tool and for research. This never includes my name or email.</span></label>' +
       '<details><summary>What we store</summary><p style="margin:6px 0 0">Your name, your email, and a count of your daily requests to the live data feeds. Your IP address is stored only as a one-way hash, to limit sign-ups. We do not sell your details and we do not email you.' + privacy + ' Do not enter confidential company information.</p></details>' +
       '<div id="ag-ts"></div>' +
       '<button id="ag-go" class="pri" type="submit">Continue</button>' +
