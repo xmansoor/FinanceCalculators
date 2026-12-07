@@ -136,7 +136,7 @@ $('#paste').addEventListener('input',e=>{const v=e.target.value.trim();if(!v){DO
 const norm=s=>String(s||'').toLowerCase().replace(/[‘’]/g,"'").replace(/[^a-z0-9£%.']+/g,' ').trim();
 function verify(quote,page){if(!quote)return null;const q=norm(quote);if(q.length<8)return null;const p=DOC.pages.find(x=>x.n==page);if(p&&norm(p.t).includes(q))return{ok:true,page};const any=DOC.pages.find(x=>norm(x.t).includes(q));return any?{ok:true,page:any.n,moved:true}:{ok:false}}
 function docText(){let out='';for(const p of DOC.pages){const s=`\n=== Page ${p.n} ===\n${p.t}\n`;if(out.length+s.length>200000)break;out+=s}return out}
-const ERR={sign_in_required:'Please sign in to run the review.',ai_daily_limit:'You have used today’s AI review allowance. Try again tomorrow.',daily_limit:'Daily limit reached. Try again tomorrow.',ai_not_configured:'The AI review is not switched on yet on this site.',ai_busy:'The AI service is busy. Wait a minute and run again.',too_much_text:'The accounts are too long for one review.'};
+const ERR={sign_in_required:'Please sign in to run the review.',ai_daily_limit:'You have used today’s AI review allowance. Try again tomorrow.',ai_site_limit:'The AI review has reached its daily limit for the whole site. Try again tomorrow, or use the checklist manually.',daily_limit:'Daily limit reached. Try again tomorrow.',ai_not_configured:'The AI review is not switched on yet on this site.',ai_busy:'The AI service is busy. Wait a minute and run again.',too_much_text:'The accounts are too long for one review.'};
 $('#go').addEventListener('click',async()=>{
  const sc=inScope();if(!DOC||!sc.length)return;
  const text=docText(),B=10,batches=[];for(let i=0;i<sc.length;i+=B)batches.push(sc.slice(i,i+B));
