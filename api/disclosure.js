@@ -10,6 +10,8 @@
 // Environment variables needed in Vercel:
 //   ANTHROPIC_API_KEY   your key from console.anthropic.com (set a monthly spend limit there)
 //   AI_DAILY_LIMIT      optional: AI batches per signed-in user per day (default 40, about 10 small-company reviews)
+//   AI_SITE_DAILY_LIMIT optional: AI batches across ALL users per day (default 100, about 25 small-company reviews),
+//                       a hard ceiling on daily spend whatever happens
 //   ANTHROPIC_MODEL     optional: defaults to claude-sonnet-5-5
 // Also uses the sign-in gate (GATE_SECRET, DATABASE_URL), like the live-data endpoints.
 const { requireUser, hit } = require('./gate');
@@ -64,6 +66,8 @@ async function handler(req, res) {
 
     const limit = parseInt(process.env.AI_DAILY_LIMIT, 10) || 40;
     if (!(await hit('ai:' + user.uid, limit))) return res.status(429).json({ error: 'ai_daily_limit' });
+    const siteLimit = parseInt(process.env.AI_SITE_DAILY_LIMIT, 10) || 100;
+    if (!(await hit('ai:all', siteLimit))) return res.status(429).json({ error: 'ai_site_limit' });
 
     const reqs = rows.map((r) => `[${r.id}] Applies when: ${r.w}\nLook for: ${r.l}`).join('\n\n');
     const r = await fetch('https://api.anthropic.com/v1/messages', {
