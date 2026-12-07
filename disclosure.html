@@ -71,6 +71,7 @@ td.ref{font-weight:600;white-space:nowrap}
  <div class="two" style="margin-top:12px"><label class="f">Materiality (optional, £)<input id="mat" inputmode="numeric" placeholder="e.g. 25000"></label><label class="f">Basis of materiality<input id="matb" placeholder="e.g. 2% of turnover"></label></div>
  <p class="note">Materiality is for your reference: nothing is hidden automatically. Mark findings as immaterial in step 3 using your judgement. Company law disclosures can be required whatever their size.</p>
  <div class="applies" id="applies">Loading the checklist…</div>
+  <p id="autost" class="note" hidden style="font-weight:600"></p>
 </div>
 
 <div class="card" id="acc">
@@ -98,7 +99,7 @@ td.ref{font-weight:600;white-space:nowrap}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const QS=[['s01','Small company applying Section 1A?'],['s03','Early adopted the 2024 amendments?'],['s04','Financial institution (bank, building society, etc.)?'],['s10','Group (consolidated) accounts?'],['s05','Qualifying entity using reduced disclosures?'],['s06','…taking the cash flow statement exemption (1.12(b))?','s05'],['s07','…taking the Sections 11 and 12 exemption (1.12(c))?','s05'],['s08','…taking the share-based payment exemption (1.12(d))?','s05'],['s09','…taking the key management personnel exemption (1.12(e))?','s05'],['s11','Direct method used for operating cash flows?']];
-let A={s01:'Y'},ROWS=[],DOC=null,RES={},REV={},filt='all',stopped=false;
+let KEEP=false,LASTIDS=null,A={s01:'N'},ROWS=[],DOC=null,RES={},REV={},filt='all',stopped=false;
 const LS='fq-disclosure.v1';
 try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s){A=s.A||A;$('#ent').value=s.ent||'';$('#s02').value=s.s02||'';$('#mat').value=s.mat||'';$('#matb').value=s.matb||''}}catch(e){}
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify({A,ent:$('#ent').value,s02:$('#s02').value,mat:$('#mat').value,matb:$('#matb').value}))}catch(e){}};
@@ -114,7 +115,41 @@ function drawQs(){
 $('#qs').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;A[b.dataset.k]=b.dataset.v;save();drawQs();drawRes()});
 ['#s02','#ent','#mat','#matb'].forEach(id=>$(id).addEventListener('input',()=>{save();drawQs();drawRes()}));
 
-function setDoc(pages,label){DOC={pages,label,chars:pages.reduce((n,p)=>n+p.t.length,0)};RES={};
+
+// ---------- fill step 1 from the accounts (free, in the browser; the user checks and can change every answer)
+const MONTHS={january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,october:9,november:10,december:11};
+function pDate(t){const m=String(t).match(/(\d{1,2})(?:st|nd|rd|th)?\s+(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{4})/i);return m?new Date(+m[3],MONTHS[m[2].toLowerCase()],+m[1]):null}
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const DATE='(\\d{1,2}(?:st|nd|rd|th)?\\s+(?:january|february|march|april|may|june|july|august|september|october|november|december)\\s+\\d{4})';
+function autoScope(pages){
+ const all=pages.map(p=>p.t).join('\n'),low=all.toLowerCase(),head=pages.slice(0,3).map(p=>p.t).join('\n'),found=[],has=re=>re.test(low);
+ // entity name: first line on the opening pages that looks like a company name
+ let nm=null;for(const x of head.split(/\n/)){const t=x.trim();if(/registered|number|private|public|incorporated|director/i.test(t))continue;const mm=t.match(/^([A-Za-z0-9&'.,\- ]{2,80}?\b(?:limited|ltd\.?|plc|llp))\b/i);if(mm){nm=mm[1];break}}
+ $('#ent').value=nm?nm.replace(/\s+/g,' ').trim():'';found.push(nm?'entity name':'no entity name found (type it in)');
+ // period: "period from X to Y", else "year ended Y" (assumes 12 months)
+ let st=null,m=low.match(new RegExp('period (?:from|commencing|beginning) '+DATE+' (?:to|and ended|ended) '+DATE));
+ if(m)st=pDate(m[1]);else{m=low.match(new RegExp('(?:year|period|months) end(?:ed|ing) '+DATE));if(m){const e=pDate(m[1]);if(e){st=new Date(e.getFullYear()-1,e.getMonth(),e.getDate()+1)}}}
+ $('#s02').value=st?ymd(st):'';found.push(st?'period start (worked out from the year end: check if the period was not 12 months)':'no period found (enter the start date)');
+ // small company regime / Section 1A
+ const small=has(/small companies regime|section 1a|small entities|small company regime/);
+ A.s01=small?'Y':'N';found.push(small?'Section 1A small company (the accounts mention the small companies regime or Section 1A)':'full FRS 102 (no mention of the small companies regime or Section 1A)');
+ A.s10=has(/consolidated (financial statements|balance sheet|statement of financial position|profit and loss|income statement)|group (balance sheet|statement of financial position|profit and loss)/)?'Y':'N';
+ found.push(A.s10==='Y'?'group accounts':'single-entity accounts');
+ const qe=has(/reduced disclosure framework|qualifying entity|disclosure exemptions available/);A.s05=qe?'Y':'N';
+ if(qe){found.push('qualifying entity using reduced disclosures');
+  A.s06=has(/1\.12\s*\(?b|cash flow statement|statement of cash flows/)&&has(/exempt|exemption/)?'Y':'N';
+  A.s07=has(/1\.12\s*\(?c|financial instruments?\W+(disclosures?\W+)?exempt|sections? 11 and 12/)?'Y':'N';
+  A.s08=has(/1\.12\s*\(?d|share.based payment\W+(disclosures?\W+)?exempt/)?'Y':'N';
+  A.s09=has(/1\.12\s*\(?e|key management personnel\W+(compensation\W+)?exempt/)?'Y':'N'}
+ A.s03=has(/early (adopt|application)[^.]{0,80}(2024|periodic review)|(2024|periodic review)[^.]{0,80}early (adopt|appli)/)?'Y':'N';
+ if(A.s03==='Y')found.push('early adoption of the 2024 amendments');
+ A.s04=has(/\b(credit institution|building society|credit union)\b|regulated by the prudential regulation authority/)?'Y':'N';
+ if(A.s04==='Y')found.push('financial institution');
+ A.s11='N';
+ save();drawQs();drawRes();
+ const n=$('#autost');n.hidden=false;n.textContent='Filled from the accounts: '+found.join('; ')+'. Please check every answer above and change anything that is wrong.';
+}
+function setDoc(pages,label){DOC={pages,label,chars:pages.reduce((n,p)=>n+p.t.length,0)};RES={};autoScope(pages);
  $('#docst').textContent=`${label}: ${pages.length} page${pages.length===1?'':'s'}, ${DOC.chars.toLocaleString('en-GB')} characters of text.`+(DOC.chars<500?' Very little text found. If this is a poor-quality scan, paste the text instead.':'')+(DOC.chars>200000?' This is longer than one review can take, so only the first 200,000 characters will be checked.':'');
  $('#go').disabled=DOC.chars<200;drawRes()}
 // OCR for scanned pages (common in Companies House filings): Tesseract.js, run in the browser, loaded only when needed.
@@ -177,14 +212,15 @@ function drawRes(){if(!ROWS.length)return;
  let list=sc.filter(r=>filt==='all'||outcome(r)===filt);
  if(q)list=list.filter(r=>norm(r.id+' '+r.l+' '+r.w+' '+r.law+' '+(RES[r.id]?.note||'')+' '+(RES[r.id]?.quote||'')).includes(q));
  const ord={missing:0,consider:1,unclear:2,pending:3,met:4,na:5,immaterial:6};if(Object.keys(RES).length)list=[...list].sort((a,b)=>ord[outcome(a)]-ord[outcome(b)]);
+ if(KEEP&&LASTIDS){const mp=new Map(sc.map(r=>[r.id,r]));list=LASTIDS.map(i=>mp.get(i)).filter(Boolean)}LASTIDS=list.map(r=>r.id);KEEP=false;
  $('#tb').innerHTML=list.length?list.map(r=>{const x=RES[r.id],o=outcome(r),rv=REV[r.id]||{};
   const ev=x?`${x.page!=null?`<div>Page ${esc(x.page)}${x.v&&x.v.moved?' (located by quote)':''}</div>`:''}${x.quote?`<q>${esc(x.quote)}</q>${x.v?(x.v.ok?'<span class="okq">✓ quote found in the accounts</span>':'<span class="badq">Quote not found in the text: check this</span>'):''}`:''}${x.note?`<div>${esc(x.note)}</div>`:''}`:'';
   return `<tr><td class="ref" data-l="Ref">${esc(r.id)}</td><td class="req" data-l="Requirement"><b>${esc(r.l)}</b><small>Applies when: ${esc(r.w)}</small>${r.law?`<small>${esc(r.law)}</small>`:''}${r.rv?'':'<span class="dr">Draft requirement, not yet reviewed</span>'}${r.a!=='Missing'&&!x?`<small>If absent: ${esc(absentAs(r))}</small>`:''}</td>
   <td data-l="Finding"><span class="pill p-${o}">${LAB[o]}</span>${rv.c||rv.imm?'<small class="note" style="display:block;margin:4px 0 0">Reviewer override</small>':''}<div class="ev">${ev}</div></td>
-  <td data-l="Reviewer"><div class="rv"><select data-id="${esc(r.id)}" data-k="c" aria-label="Reviewer conclusion for ${esc(r.id)}"><option value="">Accept AI finding</option>${['met','missing','consider','na'].map(v=>`<option value="${v}" ${rv.c===v?'selected':''}>${LAB[v]}</option>`).join('')}</select><label><input type="checkbox" data-id="${esc(r.id)}" data-k="imm" ${rv.imm?'checked':''}> Immaterial</label><input type="text" data-id="${esc(r.id)}" data-k="n" placeholder="Reviewer note" value="${esc(rv.n||'')}"></div></td></tr>`}).join(''):`<tr><td colspan="4" class="empty">Nothing to show for this filter.</td></tr>`}
+  <td data-l="Reviewer"><div class="rv"><select data-id="${esc(r.id)}" data-k="c" aria-label="Reviewer conclusion for ${esc(r.id)}"><option value="">Accept AI finding</option>${['met','missing','consider','na'].map(v=>`<option value="${v}" ${rv.c===v?'selected':''}>${LAB[v]}</option>`).join('')}</select><label><input type="checkbox" data-id="${esc(r.id)}" data-k="imm" ${rv.imm?'checked':''}> Immaterial</label>${rv.imm?'<small style=\"display:block;font-size:12px;opacity:.8\">Counted under Immaterial in the summary above</small>':''}<input type="text" data-id="${esc(r.id)}" data-k="n" placeholder="Reviewer note" value="${esc(rv.n||'')}"></div></td></tr>`}).join(''):`<tr><td colspan="4" class="empty">Nothing to show for this filter.</td></tr>`}
 $('#sum').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;filt=filt===b.dataset.f?'all':b.dataset.f;drawRes()});
 $('#q').addEventListener('input',drawRes);
-$('#tb').addEventListener('change',e=>{const t=e.target,id=t.dataset.id;if(!id)return;const rv=REV[id]=REV[id]||{};if(t.dataset.k==='c')rv.c=t.value;if(t.dataset.k==='imm')rv.imm=t.checked;if(t.dataset.k==='n')rv.n=t.value;drawRes()});
+$('#tb').addEventListener('change',e=>{const t=e.target,id=t.dataset.id;if(!id)return;const rv=REV[id]=REV[id]||{};if(t.dataset.k==='c')rv.c=t.value;if(t.dataset.k==='imm')rv.imm=t.checked;if(t.dataset.k==='n')rv.n=t.value;KEEP=true;drawRes()});
 
 function csv(){const c=v=>`"${String(v??'').replace(/"/g,'""')}"`,sc=inScope();
  const head=[['Entity',$('#ent').value],['Period start',$('#s02').value],['Regime',A.s01==='Y'?'FRS 102 Section 1A (small)':'Full FRS 102'],['Rules',regime()],['Materiality',$('#mat').value],['Materiality basis',$('#matb').value],['Accounts reviewed',DOC?DOC.label:''],['Prepared',new Date().toLocaleDateString('en-GB')+' (AI first-pass review via FinQuant Labs; reviewer conclusions below)'],[]];
