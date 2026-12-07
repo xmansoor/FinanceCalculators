@@ -1,13 +1,13 @@
 /* FinQuant Labs shared header for all calculator pages. Add: <script src="site.js" defer></script> */
 (function () {
-  var cs = document.currentScript, none = cs && cs.getAttribute('data-active') === 'none';
+  var cs = document.currentScript, act = cs && cs.getAttribute('data-active'), none = act === 'none' || act === 'audit';
   var h = document.createElement('header');
   h.className = 'fq-hd';
   h.innerHTML =
     '<div class="fq-top"><div class="fq-topin"><span>Built by a chartered accountant. Free to use.</span><span class="fq-tl"><a href="about.html">About</a><a href="terms.html">Terms of use</a><a href="privacy.html">Privacy</a><a href="wacc.html#fb">Feedback</a></span></div></div>' +
     '<div class="fq-bar">' +
     '<a class="fq-logo" href="index.html" aria-label="FinQuant Labs home"><svg width="34" height="34" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="15" width="6" height="12" rx="2" fill="#3b82f6"/><rect x="12" y="9" width="6" height="18" rx="2" fill="#6b8cf6"/><rect x="21" y="3" width="6" height="24" rx="2" fill="#8b5cf6"/></svg><span><b>FinQuant Labs</b><small>Calculators that show their working</small></span></a>' +
-    '<nav class="fq-nav" id="fqnav" aria-label="Main"><a href="index.html">Home</a><a '+(none?'':'class="on" aria-current="page" ')+'href="index.html#calculators">Calculators</a><a href="index.html#assistant">AI Assistant</a><a href="index.html#pricing">Pricing</a><a href="index.html#resources">Resources</a><a class="fq-mo fq-mo1" href="about.html">About</a><a class="fq-mo" href="terms.html">Terms of use</a><a class="fq-mo" href="privacy.html">Privacy</a><a class="fq-mo" href="wacc.html#fb">Feedback</a></nav>' +
+    '<nav class="fq-nav" id="fqnav" aria-label="Main"><a href="index.html">Home</a><a '+(none?'':'class="on" aria-current="page" ')+'href="index.html#calculators">Calculators</a><a '+(act==='audit'?'class="on" aria-current="page" ':'')+'href="index.html#audit">Audit Intelligence</a><a href="index.html#assistant">AI Assistant</a><a href="index.html#pricing">Pricing</a><a href="index.html#resources">Resources</a><a class="fq-mo fq-mo1" href="about.html">About</a><a class="fq-mo" href="terms.html">Terms of use</a><a class="fq-mo" href="privacy.html">Privacy</a><a class="fq-mo" href="wacc.html#fb">Feedback</a></nav>' +
     '<a class="fq-cta" href="wacc.html">Get Started</a>' +
     '<button class="fq-menu" id="fqmenu" type="button" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>' +
     '</div>';

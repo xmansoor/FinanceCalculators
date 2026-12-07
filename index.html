@@ -8,7 +8,7 @@
 :root{--bg:#050914;--panel:rgba(14,22,46,.72);--line:rgba(88,118,210,.28);--ink:#eef2ff;--mut:#9aa8c9;--blue:#2f6bff;--violet:#8b5cf6;--cyan:#22d3ee}
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:84px}
-body{margin:0;color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(900px 520px at 78% 8%,#0f2260 0,transparent 62%),radial-gradient(700px 400px at 5% 60%,#0b1a4a 0,transparent 60%),var(--bg);padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+body{margin:0;color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(620px 420px at 88% 18%,rgba(139,92,246,.30) 0,transparent 65%),radial-gradient(560px 380px at 8% 42%,rgba(34,211,238,.16) 0,transparent 62%),radial-gradient(700px 460px at 60% 92%,rgba(47,107,255,.22) 0,transparent 65%),radial-gradient(900px 520px at 78% 8%,#0f2260 0,transparent 62%),radial-gradient(700px 400px at 5% 60%,#0b1a4a 0,transparent 60%),var(--bg);background-attachment:fixed;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 a{color:inherit}:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:8px}
 .wrap{max-width:1280px;margin:0 auto;padding:0 28px}
 .ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -102,6 +102,23 @@ h1 span{background-size:200% 100%;animation:shine 7s ease-in-out infinite altern
 .fq-tl{display:flex;gap:22px}.fq-tl a{color:#b6c4e8;text-decoration:none;font-weight:500;transition:color .2s}.fq-tl a:hover{color:#fff}
 .fq-mo{display:none}
 @media (max-width:900px){.fq-top{display:none}nav a.fq-mo{display:block;color:#9aa8c9}.fq-mo1{margin-top:8px;border-top:1px solid rgba(88,118,210,.28)}}
+
+nav a,.btn,.logo small{white-space:nowrap}@media (min-width:901px){nav{gap:22px}.srch{width:200px}.bar{gap:24px}}@media (min-width:901px) and (max-width:1180px){.srch{display:none}.bar .btn.sol{margin-left:auto}}
+/* iOS-style glass tiles: frosted, translucent, light top edge, soft depth */
+.q,.tool,.plan,.srcs a,.strip,.how,.ask,.fl,.chips a,.pill{background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.035))!important;border:1px solid rgba(255,255,255,.14)!important;-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.04),0 12px 34px rgba(0,0,0,.32)}
+.q,.tool,.plan,.strip,.how,.ask{border-radius:22px}.srcs a,.fl{border-radius:18px}
+.q:hover,.tool:hover,.plan:hover,.srcs a:hover{border-color:rgba(255,255,255,.28)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 16px 40px rgba(47,107,255,.22)!important;transform:translateY(-2px)}
+.q,.tool,.plan,.srcs a{transition:border-color .25s,box-shadow .25s,transform .25s}
+.tile{background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.04))!important;border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.tool.soon{background:transparent!important;border-style:dashed!important;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.st{border-right-color:rgba(255,255,255,.10)!important}.how div+div{border-left-color:rgba(255,255,255,.10)!important}
+.box{background:rgba(5,9,20,.45)!important;border-color:rgba(255,255,255,.12)!important}
+/* audit intelligence section */
+#audit .tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tool .tag{display:inline-block;font-size:12px;font-weight:600;color:#c9b8ff;border:1px solid rgba(169,139,255,.45);background:rgba(139,92,246,.16);padding:3px 10px;border-radius:99px;margin-bottom:10px}
+#audit .tool.feat{background:linear-gradient(145deg,rgba(139,92,246,.20),rgba(47,107,255,.08))!important}
+@media (max-width:620px){#audit .tools{grid-template-columns:1fr}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.q,.tool,.plan,.srcs a,.strip,.how,.ask,.fl{background:rgba(14,22,46,.86)!important}}
 </style><script>document.documentElement.className+=' js'</script></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -121,7 +138,7 @@ h1 span{background-size:200% 100%;animation:shine 7s ease-in-out infinite altern
 </defs></svg>
 <header id="hd"><div class="fq-top"><div class="wrap fq-topin"><span>Built by a chartered accountant. Free to use.</span><span class="fq-tl"><a href="about.html">About</a><a href="terms.html">Terms of use</a><a href="privacy.html">Privacy</a><a href="wacc.html#fb">Feedback</a></span></div></div><div class="wrap bar">
  <a class="logo" href="index.html" aria-label="FinQuant Labs home"><svg width="34" height="34" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="15" width="6" height="12" rx="2" fill="#3b82f6"/><rect x="12" y="9" width="6" height="18" rx="2" fill="#6b8cf6"/><rect x="21" y="3" width="6" height="24" rx="2" fill="#8b5cf6"/></svg><span><b>FinQuant Labs</b><small>Calculators that show their working</small></span></a>
- <nav id="nav" aria-label="Main"><a class="on" href="#top" data-s="top">Home</a><a href="#calculators" data-s="calculators">Calculators</a><a href="#assistant" data-s="assistant">AI Assistant</a><a href="#pricing" data-s="pricing">Pricing</a><a href="#resources" data-s="resources">Resources</a><i class="ink" aria-hidden="true"></i><a class="fq-mo fq-mo1" href="about.html">About</a><a class="fq-mo" href="terms.html">Terms of use</a><a class="fq-mo" href="privacy.html">Privacy</a><a class="fq-mo" href="wacc.html#fb">Feedback</a></nav>
+ <nav id="nav" aria-label="Main"><a class="on" href="#top" data-s="top">Home</a><a href="#calculators" data-s="calculators">Calculators</a><a href="#audit" data-s="audit">Audit Intelligence</a><a href="#assistant" data-s="assistant">AI Assistant</a><a href="#pricing" data-s="pricing">Pricing</a><a href="#resources" data-s="resources">Resources</a><i class="ink" aria-hidden="true"></i><a class="fq-mo fq-mo1" href="about.html">About</a><a class="fq-mo" href="terms.html">Terms of use</a><a class="fq-mo" href="privacy.html">Privacy</a><a class="fq-mo" href="wacc.html#fb">Feedback</a></nav>
  <div class="srch"><svg class="ic" aria-hidden="true"><use href="#srch"/></svg><input id="hs" type="search" placeholder="Search tools..." aria-label="Search tools" autocomplete="off"></div>
  <a class="btn sol" href="wacc.html">Get Started</a>
  <button class="menu" id="menu" type="button" aria-label="Open menu" aria-expanded="false"><svg class="ic"><use href="#i-menu"/></svg></button>
@@ -178,10 +195,18 @@ h1 span{background-size:200% 100%;animation:shine 7s ease-in-out infinite altern
   <article class="tool" data-t="wacc weighted average cost of capital discount rate cost of equity beta impairment ias 36"><h3>WACC calculator</h3><p>Post-tax WACC or cost of equity from peers or industry betas, with sensitivity, live yields, and PDF, Excel and Word exports.</p><a href="wacc.html">Open the WACC calculator</a></article>
   <article class="tool" data-t="ibr incremental borrowing rate lease ifrs 16"><h3>IBR calculator</h3><p>Incremental borrowing rate for IFRS 16 leases.</p><a href="ibr.html">Open the IBR calculator</a></article>
   <article class="tool" data-t="eir effective interest rate ifrs 9 amortised cost loan"><h3>EIR calculator</h3><p>Effective interest rate for amortised cost under IFRS 9.</p><a href="eir.html">Open the EIR calculator</a></article>
-  <article class="tool" data-t="disclosure checklist frs 102 section 1a small company companies act notes accounts audit review ai"><h3>FRS 102 disclosure checklist</h3><p>Scope the entity, upload the accounts, and an AI first-pass review flags missing FRS 102 and Companies Act disclosures with page references.</p><a href="disclosure.html">Open the disclosure checklist</a></article>
   <article class="tool soon" data-t="share option black scholes ifrs 2 share based payment"><h3>Share option valuation</h3><p>IFRS 2 share-based payments. In development.</p></article>
  </div>
- <p class="none" id="none">No calculator matches that search. Try WACC, EIR or IBR.</p>
+ <p class="none" id="none">No tool matches that search. Try WACC, EIR, IBR or disclosure.</p>
+</div></section>
+
+<section id="audit"><div class="wrap">
+ <h2>Audit Intelligence tools</h2>
+ <p class="sub">AI-assisted tools for reviewing financial statements. The AI does the first pass with page references and quotes; you review every finding and keep the judgement.</p>
+ <div class="tools">
+  <article class="tool feat" data-t="disclosure checklist frs 102 section 1a small company companies act notes accounts audit review ai"><span class="tag">AI first-pass review</span><h3>FRS 102 disclosure checklist</h3><p>Scope the entity, upload the accounts (scanned PDFs included), and the AI flags missing FRS 102 and Companies Act disclosures with page references, ready for your workpaper.</p><a href="disclosure.html">Open the disclosure checklist</a></article>
+  <article class="tool soon" data-t="audit tools in development"><h3>More audit tools</h3><p>In development. Tell us which review you would most like automated.</p></article>
+ </div>
 </div></section>
 
 <section id="assistant"><div class="wrap"><div class="ai">
@@ -239,7 +264,7 @@ h1 span{background-size:200% 100%;animation:shine 7s ease-in-out infinite altern
  // routing
  var map=[['wacc.html',['wacc','discount','cost of capital','cost of equity','beta','impairment','ias 36','capm']],['ibr.html',['ibr','lease','borrowing','ifrs 16']],['eir.html',['eir','effective interest','ifrs 9','amortised','loan']],['disclosure.html',['disclosure','checklist','frs 102','section 1a','companies act','notes to the accounts']]];
  function route(t){t=t.toLowerCase();for(var i=0;i<map.length;i++)for(var j=0;j<map[i][1].length;j++)if(t.indexOf(map[i][1][j])>-1)return map[i][0];return null}
- var ta=document.getElementById('ta'),msg=document.getElementById('msg'),hs=document.getElementById('hs'),cards=[].slice.call(document.querySelectorAll('#tools [data-t]')),none=document.getElementById('none');
+ var ta=document.getElementById('ta'),msg=document.getElementById('msg'),hs=document.getElementById('hs'),cards=[].slice.call(document.querySelectorAll('.tools [data-t]')),none=document.getElementById('none');
  function go(t,el){var u=route(t);if(u){location.href=u}else{el.textContent=t.trim()?'No calculator matches that yet. Try WACC, EIR or IBR.':'Describe what you want to calculate, for example a WACC or an EIR.'}}
  document.getElementById('go').addEventListener('click',function(){go(ta.value,msg)});
  ta.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();go(ta.value,msg)}});
@@ -247,7 +272,7 @@ h1 span{background-size:200% 100%;animation:shine 7s ease-in-out infinite altern
  hs.addEventListener('input',function(){var v=hs.value.trim().toLowerCase(),n=0;cards.forEach(function(c){var ok=!v||c.getAttribute('data-t').indexOf(v)>-1||c.textContent.toLowerCase().indexOf(v)>-1;c.style.display=ok?'':'none';if(ok)n++});none.style.display=n?'none':'block'});
  hs.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();var u=route(hs.value);if(u)location.href=u;else document.getElementById('calculators').scrollIntoView({block:'start'})}});
  // header, tabs and scroll spy
- var hd=document.getElementById('hd'),nav=document.getElementById('nav'),links=[].slice.call(nav.querySelectorAll('a')),ink=nav.querySelector('.ink'),ids=['top','calculators','assistant','pricing','resources'],cur='';
+ var hd=document.getElementById('hd'),nav=document.getElementById('nav'),links=[].slice.call(nav.querySelectorAll('a')),ink=nav.querySelector('.ink'),ids=['top','calculators','audit','assistant','pricing','resources'],cur='';
  function setOn(id){cur=id;links.forEach(function(a){var on=a.getAttribute('data-s')===id;a.classList.toggle('on',on);if(on&&a.offsetWidth){ink.style.left=a.offsetLeft+'px';ink.style.width=a.offsetWidth+'px'}})}
  function spy(){var y=window.scrollY+160,id='top';ids.forEach(function(i){var el=document.getElementById(i);if(el&&el.getBoundingClientRect().top+window.scrollY<=y)id=i});if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-4)id='resources';if(id!==cur)setOn(id);hd.classList.toggle('solid',window.scrollY>10)}
  window.addEventListener('scroll',spy,{passive:true});window.addEventListener('resize',function(){setOn(cur||'top')});
