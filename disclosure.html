@@ -74,7 +74,7 @@ td.ref{font-weight:600;white-space:nowrap}
 </div>
 
 <div class="card" id="acc">
- <h2>2. Add the accounts<span class="n">A PDF with selectable text, or paste the text</span></h2>
+ <h2>2. Add the accounts<span class="n">A PDF (scanned pages are read automatically), or paste the text</span></h2>
  <label class="drop" id="drop"><input type="file" id="file" accept="application/pdf" hidden><b>Choose or drop a PDF</b><span class="note" style="margin:0">The PDF is read in your browser. Only its text is sent for review, and it isn't stored.</span></label>
  <p class="note">Or paste the accounts text. Lines like "Page 3" keep the page references.</p>
  <textarea id="paste" placeholder="Paste the full text of the accounts here" aria-label="Accounts text"></textarea>
@@ -115,16 +115,29 @@ $('#qs').addEventListener('click',e=>{const b=e.target.closest('button[data-k]')
 ['#s02','#ent','#mat','#matb'].forEach(id=>$(id).addEventListener('input',()=>{save();drawQs();drawRes()}));
 
 function setDoc(pages,label){DOC={pages,label,chars:pages.reduce((n,p)=>n+p.t.length,0)};RES={};
- $('#docst').textContent=`${label}: ${pages.length} page${pages.length===1?'':'s'}, ${DOC.chars.toLocaleString('en-GB')} characters of text.`+(DOC.chars<500?' Very little text found: is it a scanned PDF? Paste the text instead.':'')+(DOC.chars>200000?' This is longer than one review can take, so only the first 200,000 characters will be checked.':'');
+ $('#docst').textContent=`${label}: ${pages.length} page${pages.length===1?'':'s'}, ${DOC.chars.toLocaleString('en-GB')} characters of text.`+(DOC.chars<500?' Very little text found. If this is a poor-quality scan, paste the text instead.':'')+(DOC.chars>200000?' This is longer than one review can take, so only the first 200,000 characters will be checked.':'');
  $('#go').disabled=DOC.chars<200;drawRes()}
-async function readPdf(f){$('#docst').textContent='Reading the PDF…';
+// OCR for scanned pages (common in Companies House filings): Tesseract.js, run in the browser, loaded only when needed.
+const OCR={js:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',worker:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',core:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',lang:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int'};
+let ocrW=null;
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('could not load the text recognition library'));document.head.appendChild(s)})}
+async function ocrWorker(){if(ocrW)return ocrW;if(!window.Tesseract)await loadScript(OCR.js);
+ ocrW=await Tesseract.createWorker('eng',1,{workerPath:OCR.worker,corePath:OCR.core,langPath:OCR.lang});return ocrW}
+async function ocrPage(page){const vp=page.getViewport({scale:2}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;
+ await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;const w=await ocrWorker(),r=await w.recognize(cv);cv.width=cv.height=0;return (r.data.text||'').replace(/[ \t]+/g,' ').trim()}
+async function readPdf(f){$('#docst').textContent='Reading the PDF…';$('#go').disabled=true;
  try{if(!window.pdfjsLib)throw new Error('the PDF reader is still loading, try again in a moment');
   pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';
-  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,pages=[];
-  for(let i=1;i<=pdf.numPages;i++){const c=await (await pdf.getPage(i)).getTextContent();let t='',ly=null;
+  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,pages=[];let scanned=0;
+  for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i),c=await pg.getTextContent();let t='',ly=null;
    for(const it of c.items){const y=it.transform?it.transform[5]:null;if(ly!==null&&y!==null&&Math.abs(y-ly)>2)t+='\n';else if(t&&!t.endsWith(' '))t+=' ';t+=it.str;ly=y}
-   pages.push({n:i,t:t.replace(/[ \t]+/g,' ').trim()});$('#docst').textContent=`Reading the PDF… page ${i} of ${pdf.numPages}`}
-  setDoc(pages,f.name)}catch(e){$('#docst').textContent='Could not read that PDF ('+e.message+'). Try pasting the text instead.'}}
+   t=t.replace(/[ \t]+/g,' ').trim();
+   if(t.length<30){scanned++;$('#docst').textContent=`Page ${i} of ${pdf.numPages} is a scanned image: recognising its text (this takes a few seconds a page)…`;
+    try{t=await ocrPage(pg)}catch(e){throw new Error('text recognition failed: '+e.message)}}
+   else $('#docst').textContent=`Reading the PDF… page ${i} of ${pdf.numPages}`;
+   pages.push({n:i,t})}
+  setDoc(pages,f.name+(scanned?` (${scanned} scanned page${scanned===1?'':'s'} read by text recognition: check quotes carefully)`:''))
+ }catch(e){$('#docst').textContent='Could not read that PDF ('+e.message+'). Try pasting the text instead.'}}
 $('#file').addEventListener('change',e=>{const f=e.target.files[0];if(f)readPdf(f)});
 const dz=$('#drop');['dragover','dragenter'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('on')}));['dragleave','drop'].forEach(t=>dz.addEventListener(t,()=>dz.classList.remove('on')));
 dz.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)readPdf(f)});
