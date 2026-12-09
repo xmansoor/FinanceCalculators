@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Share option valuation (IFRS 2 grant date fair value): Black-Scholes, binomial, Monte Carlo | FinQuant Labs</title>
+<meta name="description" content="Free IFRS 2 and FRS 102 Section 26 share option valuation: grant date fair value with Black-Scholes, a binomial model for early exercise and Monte Carlo for market conditions (TSR), risk-free rates as at the grant date, historical volatility, and the expense spread with journals.">
+<link rel="canonical" href="https://finquantlabs.live/options.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="FinQuant Labs">
+<meta property="og:title" content="Share option valuation (IFRS 2 grant date fair value) | FinQuant Labs">
+<meta property="og:description" content="Grant date fair value with Black-Scholes, binomial and Monte Carlo models, live risk-free rates as at the grant date, volatility from share prices, and the IFRS 2 expense with journals.">
+<meta property="og:url" content="https://finquantlabs.live/options.html"><meta name="twitter:card" content="summary"><meta name="twitter:site" content="@finquantlabs">
+<style>
+:root{--bg:#eef1f0;--card:#fff;--ink:#12241f;--mut:#5d6d68;--line:#d6ddda;--eq:#0b6e5c;--warn:#9a5b00;--bad:#b3261e;--ok:#1e7a4f;--soft:#f6f8f7;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1614;--card:#16211e;--ink:#e6eeeb;--mut:#93a39d;--line:#2a3833;--eq:#3fc2a6;--warn:#e8a64a;--bad:#ff8a80;--ok:#5fd39b;--soft:#1b2926}}
+:root:root{--ok:#5fd39b}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:0 0 4px;font-weight:600}h2{font-size:16px;margin:0 0 10px;font-weight:600}h3{font-size:14.5px;margin:14px 0 6px;font-weight:600}
+.sub{color:var(--mut);margin:0 0 14px;max-width:80ch}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab,button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:6px;cursor:pointer;min-height:40px}
+a.tab{text-decoration:none;display:inline-flex;align-items:center}
+button:disabled{opacity:.45;cursor:not-allowed}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--eq);outline-offset:1px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-bottom:14px}
+.card h2 .n{color:var(--mut);font-weight:500;font-size:13.5px;margin-left:8px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+textarea{min-height:90px;resize:vertical;font-size:13px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.f{display:grid;gap:5px;font-size:13.5px;color:var(--mut)}.f small{font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 16px;align-items:start}
+.f{align-content:start}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.note{color:var(--mut);font-size:13px;margin:8px 0 0}
+.go{background:#2f6bff;color:#fff;border-color:transparent;font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.src{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:10px;background:var(--soft);font-size:13.5px}
+.src b{font-weight:600}.src small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
+.warn{color:var(--warn)}.bad{color:var(--bad)}.okc{color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font-size:12.5px;color:var(--mut);font-weight:600;padding:7px;border-bottom:1px solid var(--line)}td{padding:7px;border-bottom:1px solid var(--line);vertical-align:top}
+td.num,th.num{text-align:right}
+.series td input{font-size:13.5px;padding:5px 7px}.series td{vertical-align:middle}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px}
+.big div{border:1px solid var(--line);border-radius:10px;padding:12px 14px}.big span{display:block;font-size:12.5px;color:var(--mut)}.big b{display:block;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}.big small{color:var(--mut);font-size:12.5px}
+.sens td,.sens th{text-align:center}.sens td:first-child,.sens th:first-child{text-align:left}
+details summary{cursor:pointer;font-weight:600}
+[hidden]{display:none!important}
+@media print{.tabs,.noprint,header,footer,nav{display:none!important}body{background:#fff;color:#000}.card{border:0;padding:0}}
+</style>
+<link rel="stylesheet" href="site.css">
+<script src="site.js" data-active="calc" defer></script>
+</head>
+<body><main>
+<nav class="tabs" aria-label="Calculators"><a class="tab" href="wacc.html">WACC</a><a class="tab" href="ibr.html">IBR</a><a class="tab" href="eir.html">EIR</a><a class="tab" href="options.html" aria-current="page">Share options (IFRS 2)</a></nav>
+<h1>Share option valuation (IFRS 2)</h1>
+<p class="sub">Grant date fair value of equity-settled share options and performance shares under IFRS 2 and FRS 102 Section 26. Risk-free rates are taken as at the grant date from the Bank of England or the US Treasury. Volatility is worked out from daily share prices. The model follows the award: Black-Scholes, a binomial tree for early exercise, or Monte Carlo for market conditions such as TSR. It then spreads the expense and gives the journals.</p>
+
+<div class="card">
+ <h2>1. The award</h2>
+ <div class="grid">
+  <label class="f">Company<input id="co" autocomplete="off" placeholder="e.g. Example plc"></label>
+  <label class="f">Grant date<input id="grant" type="date"></label>
+  <label class="f">Award type<select id="type"><option value="option">Share option (exercise price)</option><option value="nil">Nil-cost option or performance share</option></select></label>
+  <label class="f">Number of awards granted<input id="awards" class="num" inputmode="decimal" value="100,000"></label>
+  <label class="f">Share price at grant date<input id="S" class="num" inputmode="decimal" placeholder="closing price"><small>From the exchange or the scheme documents. Price history sources may be adjusted for dividends, so they aren’t used for this.</small></label>
+  <label class="f opt">Exercise price<input id="K" class="num" inputmode="decimal"></label>
+  <label class="f">Vesting period (years)<input id="vest" class="num" inputmode="decimal" value="3"></label>
+  <label class="f opt">Contractual life (years)<input id="life" class="num" inputmode="decimal" value="10"></label>
+  <label class="f">Financial year end<input id="fye" placeholder="DD/MM, e.g. 31/12" value="31/12"></label>
+  <label class="f">Currency / risk-free curve<select id="ctry"><option value="UK">Sterling: UK gilts (Bank of England)</option><option value="US">US dollar: US Treasuries</option></select></label>
+ </div>
+</div>
+
+<div class="card">
+ <h2>2. Conditions and expected behaviour</h2>
+ <div class="grid">
+  <label class="f">Market condition (goes into the fair value)<select id="cond"><option value="none">None</option><option value="price">Share price at least a target</option><option value="tsr">Absolute TSR at least a target</option><option value="rel">TSR relative to an index</option></select></label>
+  <label class="f c-price c-tsr" hidden>Target (<span id="tgtl">price</span>)<input id="target" class="num" inputmode="decimal"></label>
+  <label class="f c-rel" hidden>Index volatility (%)<input id="ivol" class="num" inputmode="decimal" placeholder="e.g. 15"></label>
+  <label class="f c-rel" hidden>Correlation with the index<input id="corr" class="num" inputmode="decimal" placeholder="e.g. 0.6"></label>
+  <label class="f c-rel" hidden>Outperformance for threshold vesting (% points)<input id="relMin" class="num" inputmode="decimal" value="0"></label>
+  <label class="f c-rel" hidden>Vesting at threshold (%)<input id="relMinPct" class="num" inputmode="decimal" value="25"></label>
+  <label class="f c-rel" hidden>Outperformance for full vesting (% points)<input id="relMax" class="num" inputmode="decimal" value="30"></label>
+  <label class="f">Non-market conditions: % expected to vest<input id="nonmkt" class="num" inputmode="decimal" value="100"><small>Affects the number of awards, not the fair value (IFRS 2.19-20).</small></label>
+  <label class="f">Expected leavers before vesting (% a year)<input id="leave" class="num" inputmode="decimal" value="5"></label>
+  <label class="f opt">Expected term (years)<input id="term" class="num" inputmode="decimal"><small id="termg"></small></label>
+  <label class="f opt">Early exercise: multiple of exercise price (binomial)<input id="mult" class="num" inputmode="decimal" placeholder="e.g. 2, or blank"><small>Employees exercise once the share price reaches this multiple. Blank: the tree exercises only when optimal.</small></label>
+  <label class="f opt">Leavers after vesting (% a year, binomial)<input id="exit" class="num" inputmode="decimal" placeholder="e.g. 5"></label>
+ </div>
+</div>
+
+<div class="card">
+ <h2>3. Risk-free rate<span class="n">As at the grant date</span></h2>
+ <div class="row"><button class="go" id="getrf">Get the rates as at the grant date</button><span id="rfst" class="note" style="margin:0"></span></div>
+ <div id="rfbox"></div>
+ <div class="grid" style="margin-top:10px"><label class="f">Risk-free rate used (%, continuously compounded)<input id="rf" class="num" inputmode="decimal"><small id="rfnote">Filled in from the curve for the expected term. You can override it.</small></label></div>
+</div>
+
+<div class="card">
+ <h2>4. Volatility<span class="n">Daily log returns, annualised, over a look-back period ending at the grant date</span></h2>
+ <div class="grid"><label class="f">Look-back period (years)<input id="lb" class="num" inputmode="decimal"><small>Usually the expected term (or the performance period for market conditions).</small></label>
+  <label class="f">Basis<select id="vbasis"><option value="company">The company’s own share price</option><option value="median">Median of the peers</option><option value="mean">Average of the peers</option></select></label></div>
+ <table class="series" style="margin-top:10px"><thead><tr><th>Share</th><th>Ticker (Stooq)</th><th>Prices</th><th class="num">Volatility</th><th></th></tr></thead><tbody id="ser"></tbody></table>
+ <div class="row"><button id="addpeer">Add a peer</button></div>
+ <details style="margin-top:10px" id="pastew"><summary>Paste or upload a price history</summary>
+  <p class="note">Any CSV with a date column and a closing price column: for example a download from the London Stock Exchange, Yahoo Finance or the company’s investor site. Prices you paste stay in your browser.</p>
+  <div class="grid"><label class="f">For<select id="pfor"></select></label><label class="f">File<input type="file" id="pfile" accept=".csv,.txt"></label></div>
+  <textarea id="ptext" placeholder="Date,Close&#10;2023-12-01,512.4&#10;2023-12-04,515.0" style="margin-top:8px"></textarea>
+  <div class="row"><button id="puse">Use these prices</button><span id="pst" class="note" style="margin:0"></span></div>
+ </details>
+ <div id="volbox"></div>
+ <div class="grid" style="margin-top:10px"><label class="f">Volatility used (%)<input id="vol" class="num" inputmode="decimal"><small>Filled in from the basis above. Override it for implied volatility or an adjusted figure, and record why.</small></label>
+  <label class="f">Dividend yield (%, continuous)<input id="q" class="num" inputmode="decimal" value="0"><small>Expected dividends over the term. Use 0 if holders receive dividend equivalents.</small></label></div>
+</div>
+
+<div class="card noprint">
+ <div class="row" style="margin-top:0"><button class="go" id="value">Value the award</button><span id="vst" class="note" style="margin:0"></span></div>
+</div>
+
+<div class="card" id="res" hidden>
+ <h2>Grant date fair value<span class="n" id="resn"></span></h2>
+ <div class="big" id="big"></div>
+ <h3>Inputs (IFRS 2.47)</h3><table id="inp"></table>
+ <h3>Sensitivity of the fair value</h3><table class="sens" id="sens"></table>
+ <h3>Expense and journals</h3><p class="note" id="expn" style="margin-top:0"></p><table id="exp"></table>
+ <div class="row noprint"><button id="print">Print or save as PDF</button></div>
+ <p class="note">Models: Black-Scholes-Merton with a continuous dividend yield; a Cox-Ross-Rubinstein binomial tree with exercise allowed after vesting (optionally at a multiple of the exercise price, Hull-White) and leavers after vesting; Monte Carlo under the risk-neutral measure (50,000 antithetic pairs, fixed seed so results repeat) for market conditions, with TSR assuming dividends are reinvested. Relative TSR is modelled against one index with the correlation given, not a ranked peer group. Volatility is the annualised standard deviation of daily log returns. Risk-free rates: Bank of England nominal zero coupon gilt yields (continuously compounded), or zero rates bootstrapped from the US Treasury par curve. The inputs need your judgement, especially expected term and volatility: record your reasons.</p>
+</div>
+</main>
+<script src="lib/options.js"></script>
+<script src="signin.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),O=FQOptions;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=id=>{const v=parseFloat(String($('#'+id).value).replace(/[£$,\s%]/g,''));return Number.isFinite(v)?v:null};
+const f2=v=>v==null||!isFinite(v)?'–':v.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+const f4=v=>v==null||!isFinite(v)?'–':v.toLocaleString('en-GB',{minimumFractionDigits:4,maximumFractionDigits:4});
+const pct=(v,d=2)=>v==null||!isFinite(v)?'–':(v*100).toFixed(d)+'%';
+const dt=d=>d?new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+const LS='fq-options.v1',IDS=['co','grant','type','awards','S','K','vest','life','fye','ctry','cond','target','ivol','corr','relMin','relMinPct','relMax','nonmkt','leave','term','mult','exit','rf','lb','vbasis','vol','q'];
+let RF=null,SER=[{name:'The company',ticker:'',prices:null,src:''}],RES=null;
+function save(){try{const o={ser:SER.map(s=>({name:s.name,ticker:s.ticker}))};IDS.forEach(i=>o[i]=$('#'+i).value);localStorage.setItem(LS,JSON.stringify(o))}catch(e){}}
+function restore(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(!o)return;IDS.forEach(i=>{if(o[i]!=null)$('#'+i).value=o[i]});if(o.ser)SER=o.ser.map(s=>({...s,prices:null,src:''}))}catch(e){}}
+
+// ---------- layout follows the award
+function vis(){const t=$('#type').value,c=$('#cond').value;document.querySelectorAll('.opt').forEach(e=>e.hidden=t!=='option');
+ document.querySelectorAll('.c-price,.c-tsr,.c-rel').forEach(e=>e.hidden=!e.classList.contains('c-'+c));$('#tgtl').textContent=c==='tsr'?'TSR % over the period':'share price';
+ const v=num('vest'),l=num('life');$('#termg').textContent=v&&l?`Guide: vesting ${v} years, contractual life ${l} years, midpoint ${((v+l)/2).toFixed(2)} years. Use the company’s exercise history where it has one.`:'';}
+const term=()=>$('#type').value==='nil'?(num('vest')||0):(num('term')||((num('vest')||0)+(num('life')||0))/2);
+const lookback=()=>num('lb')||($('#cond').value!=='none'||$('#type').value==='nil'?num('vest'):term());
+
+// ---------- risk-free rate as at the grant date
+async function getRF(){const g=$('#grant').value;if(!g){$('#rfst').textContent='Enter the grant date first.';return}$('#rfst').textContent='Getting the rates…';
+ try{const r=await fetch(`/api/marketdata?kind=rf&country=${$('#ctry').value}&date=${g}`),j=await r.json();if(!r.ok)throw new Error(j.detail||j.error||r.status);RF=j;drawRF();$('#rfst').textContent=''}
+ catch(e){$('#rfst').textContent='Couldn’t get the rates ('+e.message+'). Enter the rate yourself.'}}
+function zeroCurve(){if(!RF)return null;if(RF.kind==='zero'){const c={};Object.keys(RF.curve).forEach(k=>c[k]=RF.curve[k]/100);return c}return O.bootstrapTreasury(RF.par)}
+function drawRF(){if(!RF){$('#rfbox').innerHTML='';return}const zc=zeroCurve(),T=term(),ip=O.interp(zc,T);
+ const pts=RF.kind==='zero'?Object.keys(RF.curve).map(k=>`${k}y ${RF.curve[k].toFixed(3)}%`).join(' · '):[1,2,3,5,7,10].filter(k=>zc[k]!=null).map(k=>`${k}y ${(zc[k]*100).toFixed(3)}%`).join(' · ');
+ const short=RF.country==='UK'&&T<5;
+ $('#rfbox').innerHTML=`<div class="src"><b>${esc(RF.source)}</b><small>As at ${esc(dt(RF.asOf))} (the last business day on or before the grant date) · <a href="${esc(RF.url)}" target="_blank" rel="noopener">source</a></small><small>${RF.kind==='zero'?'Zero coupon':'Zero rates bootstrapped from the par curve, continuously compounded'}: ${esc(pts)}</small><small>For an expected term of ${T.toFixed(2)} years: ${ip?pct(ip.rate,3)+' ('+esc(ip.note||'exact point')+')':'–'}</small>${short?`<small class="warn">The Bank of England database gives zero coupon yields from 5 years only. For a ${T.toFixed(2)}-year term, take the spot rate from the Bank’s <a href="${esc(RF.shortEnd)}" target="_blank" rel="noopener">yield curve spreadsheets</a> (monthly points up to 5 years) and enter it below.</small>`:''}</div>`;
+ if(ip&&!$('#rf').dataset.user){$('#rf').value=(ip.rate*100).toFixed(3);$('#rfnote').textContent=short?'Set to the 5-year rate for now: replace it with the spot rate for the term.':'From the curve for the expected term ('+ (ip.note||'exact point')+'). You can override it.'}}
+$('#rf').addEventListener('input',()=>{$('#rf').dataset.user='1'});
+
+// ---------- volatility
+function drawSeries(){$('#ser').innerHTML=SER.map((s,i)=>{const v=s.prices?O.volatility(s.prices,lbFrom(),$('#grant').value):null;s.v=v;
+ return `<tr><td><input data-i="${i}" data-k="name" value="${esc(s.name)}" aria-label="Share name"></td><td><input data-i="${i}" data-k="ticker" value="${esc(s.ticker)}" placeholder="e.g. vod.uk, aapl.us" aria-label="Ticker"></td><td><button data-fetch="${i}" type="button">Get prices</button> <small class="note">${s.prices?s.prices.length.toLocaleString('en-GB')+' days · '+esc(s.src):''}</small></td><td class="num">${v?pct(v.vol,1):'–'}</td><td>${i?`<button data-del="${i}" type="button" aria-label="Remove">✕</button>`:''}</td></tr>`}).join('');
+ $('#pfor').innerHTML=SER.map((s,i)=>`<option value="${i}">${esc(s.name)}</option>`).join('');drawVol()}
+function lbFrom(){const g=$('#grant').value,y=lookback();if(!g||!y)return null;const d=new Date(g+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-Math.round(y*365.25));return d.toISOString().slice(0,10)}
+function volPick(){const b=$('#vbasis').value,vs=SER.map(s=>s.v&&s.v.vol).filter(x=>x);const peers=SER.slice(1).map(s=>s.v&&s.v.vol).filter(x=>x);
+ if(b==='company')return SER[0].v?SER[0].v.vol:null;const a=peers.length?peers:[];if(!a.length)return null;if(b==='mean')return a.reduce((s,x)=>s+x,0)/a.length;const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2}
+function drawVol(){const shown=SER.filter(s=>s.v);if(!shown.length){$('#volbox').innerHTML='';return}
+ const from=lbFrom(),need=lookback();
+ $('#volbox').innerHTML=shown.map(s=>{const v=s.v,short=need&&v.years<need*0.9;return `<div class="src"><b>${esc(s.name)}: ${pct(v.vol,1)}</b><small>${v.returns.toLocaleString('en-GB')} daily returns from ${esc(dt(v.from))} to ${esc(dt(v.to))} (${v.years.toFixed(2)} years, about ${Math.round(v.perYear)} trading days a year)${short?` <span class="warn">· shorter than the ${need} year look-back: the price history doesn’t go back far enough</span>`:''}</small><small>By year: ${v.byYear.map(y=>`${y.year} ${y.vol?pct(y.vol,1):'–'}`).join(' · ')}</small><small>Largest daily moves: ${v.largest.map(x=>`${esc(dt(x.d))} ${x.pct>0?'+':''}${x.pct.toFixed(1)}%`).join(' · ')}. Check whether any is a one-off (e.g. a bid) that shouldn’t recur.</small></div>`}).join('');
+ const p=volPick();if(p&&!$('#vol').dataset.user){$('#vol').value=(p*100).toFixed(2)}}
+$('#vol').addEventListener('input',()=>{$('#vol').dataset.user='1'});
+$('#ser').addEventListener('input',e=>{const t=e.target;if(t.dataset.i==null)return;SER[+t.dataset.i][t.dataset.k]=t.value;save()});
+$('#ser').addEventListener('click',async e=>{const d=e.target.closest('[data-del]'),fb=e.target.closest('[data-fetch]');
+ if(d){SER.splice(+d.dataset.del,1);save();drawSeries();return}
+ if(fb){const i=+fb.dataset.fetch,s=SER[i],g=$('#grant').value,from=lbFrom();if(!s.ticker||!g||!from){$('#vst').textContent='Enter the grant date, the expected term and a ticker first.';return}
+  fb.disabled=true;fb.textContent='Getting…';
+  try{const r=await fetch(`/api/marketdata?kind=prices&symbol=${encodeURIComponent(s.ticker)}&from=${from}&to=${g}`),j=await r.json();
+   if(!r.ok)throw new Error({prices_not_configured:'the price source isn’t switched on yet: paste the prices instead',prices_limit:'the free price source has hit its daily limit: paste the prices instead',prices_unavailable:'the price source didn’t answer: paste the prices instead',prices_none:'no prices found for that ticker',sign_in_required:'please sign in',prices_daily_limit:'daily limit reached'}[j.error]||j.error||r.status);
+   s.prices=j.prices;s.src=j.source;drawSeries()}catch(err){$('#vst').textContent=s.name+': '+err.message+'.';$('#pastew').open=true;fb.disabled=false;fb.textContent='Get prices'}}});
+$('#addpeer').addEventListener('click',()=>{SER.push({name:'Peer '+SER.length,ticker:'',prices:null,src:''});if($('#vbasis').value==='company'&&SER.length>1){}save();drawSeries()});
+$('#pfile').addEventListener('change',async e=>{const f=e.target.files[0];if(f)$('#ptext').value=await f.text()});
+$('#puse').addEventListener('click',()=>{const i=+$('#pfor').value,p=O.parsePrices($('#ptext').value);if(p.length<30){$('#pst').textContent='Found only '+p.length+' prices: check the file has a date and a close column.';return}
+ SER[i].prices=p;SER[i].src='pasted by you';$('#pst').textContent=`${p.length.toLocaleString('en-GB')} prices used for ${SER[i].name}.`;$('#vol').dataset.user='';drawSeries()});
+
+// ---------- valuation
+function inputs(){return{S:num('S'),K:$('#type').value==='nil'?0:num('K'),vest:num('vest'),life:$('#type').value==='nil'?num('vest'):num('life'),T:term(),r:(num('rf')??NaN)/100,q:(num('q')||0)/100,sigma:(num('vol')??NaN)/100,
+ cond:$('#cond').value,target:num('target'),ivol:(num('ivol')||0)/100,corr:num('corr')||0,relMin:num('relMin')||0,relMax:num('relMax')||0,relMinPct:num('relMinPct')??25,mult:num('mult')||0,exit:(num('exit')||0)/100}}
+function valueOf(I){
+ if(I.cond!=='none'){const mc=O.monteCarlo(I.S,I.vest,I.r,I.q,I.sigma,{K:I.K,perf:I.vest,life:I.K>0?I.T:I.vest,condition:I.cond,target:I.target,indexVol:I.ivol,corr:I.corr,relMin:I.relMin,relMax:I.relMax,relMinPct:I.relMinPct,paths:50000,seed:2026});return{fv:mc.value,model:'Monte Carlo (market condition)',extra:mc}}
+ if(I.K<=0)return{fv:I.S*Math.exp(-I.q*I.vest),model:'Share price less dividends forgone over the vesting period'};
+ if(I.mult||I.exit){const b=O.binomial(I.S,I.K,I.life,I.r,I.q,I.sigma,{steps:500,vest:I.vest,multiple:I.mult,exit:I.exit});return{fv:b,model:'Binomial (early exercise behaviour over the '+I.life+'-year life)'}}
+ return{fv:O.bs(I.S,I.K,I.T,I.r,I.q,I.sigma),model:'Black-Scholes (expected term)',extra:O.bsDetail(I.S,I.K,I.T,I.r,I.q,I.sigma)}}
+function fyEnd(){const m=String($('#fye').value).match(/^(\d{1,2})[\/.\-](\d{1,2})$/);return m?String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0'):'12-31'}
+$('#value').addEventListener('click',()=>{const I=inputs(),miss=[];
+ if(!$('#grant').value)miss.push('grant date');if(!(I.S>0))miss.push('share price');if($('#type').value==='option'&&!(I.K>0))miss.push('exercise price');if(!(I.vest>0))miss.push('vesting period');if(!isFinite(I.r))miss.push('risk-free rate');if(!(I.sigma>0))miss.push('volatility');
+ if((I.cond==='price'||I.cond==='tsr')&&I.target==null)miss.push('target');if(I.cond==='rel'&&!(I.ivol>0))miss.push('index volatility');
+ if(miss.length){$('#vst').textContent='Still needed: '+miss.join(', ')+'.';return}
+ $('#vst').textContent='Valuing…';setTimeout(()=>{const t0=performance.now();RES={I,base:valueOf(I)};
+  const sv=(k,dv)=>{const J={...I};J[k]=I[k]+dv;if(k==='T'&&J.T<=0)return null;return valueOf(J).fv};
+  RES.sens=[['Volatility',[-0.05,0.05].map(d=>sv('sigma',d)),['−5 points','+5 points']],['Risk-free rate',[-0.01,0.01].map(d=>sv('r',d)),['−1 point','+1 point']],['Dividend yield',[-0.01,0.01].map(d=>I.q+d<0?null:sv('q',d)),['−1 point','+1 point']]];
+  if($('#type').value==='option'&&I.cond==='none'&&!I.mult&&!I.exit)RES.sens.push(['Expected term',[-1,1].map(d=>sv('T',d)),['−1 year','+1 year']]);
+  RES.exp=O.expense({fv:RES.base.fv,awards:num('awards')||0,grant:$('#grant').value,vestYears:I.vest,fyEnd:fyEnd(),leavers:num('leave')||0,nonMarket:num('nonmkt')??100});
+  drawRes();$('#vst').textContent=`Done in ${Math.round(performance.now()-t0)} ms.`;$('#res').scrollIntoView({behavior:'smooth',block:'start'})},20)});
+function drawRes(){const {I,base,sens,exp}=RES;$('#res').hidden=false;const cur=$('#ctry').value==='US'?'$':'£';
+ $('#resn').textContent=($('#co').value||'')+' · grant '+dt($('#grant').value);
+ const ex=base.extra;
+ $('#big').innerHTML=`<div><span>Fair value per award</span><b>${cur}${f4(base.fv)}</b><small>${esc(base.model)}${ex&&ex.stderr?` · ±${f4(1.96*ex.stderr)} (95%) · ${pct(ex.vestProb,1)} chance the condition is met`:''}</small></div><div><span>As % of the share price</span><b>${pct(base.fv/I.S,1)}</b><small>${I.K>0?'Exercise price '+cur+f2(I.K):'Nil-cost'}</small></div><div><span>Total cost over vesting</span><b>${cur}${Math.round(exp.cost).toLocaleString('en-GB')}</b><small>${Math.round(exp.expected).toLocaleString('en-GB')} of ${(num('awards')||0).toLocaleString('en-GB')} awards expected to vest</small></div>`;
+ const vs=SER[0].v,peers=SER.slice(1).filter(s=>s.v);
+ const rows=[['Grant date',dt($('#grant').value)],['Share price at grant date',cur+f2(I.S)],['Exercise price',I.K>0?cur+f2(I.K):'Nil'],['Expected term',$('#type').value==='nil'?I.vest+' years (vesting period)':I.T.toFixed(2)+' years'+(I.mult||I.exit?' (binomial uses the full '+I.life+'-year life with exercise behaviour)':'')],
+  ['Expected volatility',pct(I.sigma)+' · '+($('#vol').dataset.user?'set by the user':({company:'the company’s own share price',median:'median of '+peers.length+' peers',mean:'average of '+peers.length+' peers'}[$('#vbasis').value]))+(vs?' over '+vs.years.toFixed(2)+' years to the grant date':'')],
+  ['Expected dividends',pct(I.q)+' a year (continuous yield)'],['Risk-free rate',pct(I.r,3)+(RF?' · '+RF.source+', as at '+dt(RF.asOf):'')+($('#rf').dataset.user?' (entered by the user)':'')],
+  ['Market condition',{none:'None',price:'Share price at least '+cur+f2(I.target),tsr:'Absolute TSR at least '+I.target+'%',rel:`TSR against an index: ${I.relMinPct}% vests at ${I.relMin} points outperformance, 100% at ${I.relMax} points (index volatility ${pct(I.ivol,1)}, correlation ${I.corr})`}[I.cond]],
+  ['Model',base.model+(ex&&ex.d1!=null?` · d1 ${ex.d1.toFixed(4)}, d2 ${ex.d2.toFixed(4)}`:'')]];
+ $('#inp').innerHTML=rows.map(r=>`<tr><td style="width:32%;color:var(--mut)">${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('');
+ $('#sens').innerHTML=`<thead><tr><th>Input</th><th>Change</th><th class="num">Fair value</th><th>Change</th><th class="num">Fair value</th></tr></thead><tbody>${sens.map(s=>`<tr><td>${esc(s[0])}</td><td>${esc(s[2][0])}</td><td class="num">${s[1][0]==null?'–':cur+f4(s[1][0])}</td><td>${esc(s[2][1])}</td><td class="num">${s[1][1]==null?'–':cur+f4(s[1][1])}</td></tr>`).join('')}</tbody>`;
+ $('#expn').textContent=`${(num('awards')||0).toLocaleString('en-GB')} awards × ${pct(exp.survive,1)} expected to stay to vesting (${num('leave')||0}% leavers a year)${(num('nonmkt')??100)<100?' × '+num('nonmkt')+'% for non-market conditions':''} × ${cur}${f4(base.fv)} = ${cur}${Math.round(exp.cost).toLocaleString('en-GB')}, spread over the vesting period to ${dt(exp.vestDate)}. Re-estimate leavers and non-market conditions each year end and true up; don’t revisit the fair value or market conditions.`;
+ $('#exp').innerHTML=`<thead><tr><th>Year ending</th><th class="num">Days</th><th class="num">Cumulative expense</th><th class="num">Charge for the year</th><th>Journal</th></tr></thead><tbody>${exp.rows.map(r=>`<tr><td>${esc(dt(r.yearEnd))}</td><td class="num">${r.days}</td><td class="num">${cur}${Math.round(r.cumulative).toLocaleString('en-GB')}</td><td class="num">${cur}${Math.round(r.charge).toLocaleString('en-GB')}</td><td>Dr Staff costs (share-based payment) ${cur}${Math.round(r.charge).toLocaleString('en-GB')} · Cr Equity: share-based payment reserve</td></tr>`).join('')}</tbody>`}
+$('#print').addEventListener('click',()=>window.print());
+document.addEventListener('input',e=>{if(IDS.includes(e.target.id)){save();vis();if(['grant','term','vest','life','lb','type','cond'].includes(e.target.id)){drawSeries();drawRF()}if(e.target.id==='vbasis'){$('#vol').dataset.user='';drawVol()}}});
+document.addEventListener('change',e=>{if(e.target.tagName==='SELECT'&&IDS.includes(e.target.id)){save();vis();drawSeries();drawRF();if(e.target.id==='vbasis'){$('#vol').dataset.user='';drawVol()}if(e.target.id==='ctry')RF=null,$('#rfbox').innerHTML=''}});
+$('#getrf').addEventListener('click',getRF);
+restore();vis();drawSeries();
+}
+</script>
+</body></html>
