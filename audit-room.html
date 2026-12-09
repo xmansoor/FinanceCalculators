@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Audit Room: client requests and e-signing | FinQuant Labs</title>
+<meta name="description" content="A private room for auditors and their clients: request lists, document uploads, review history and electronic signing.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<link rel="canonical" href="https://finquantlabs.live/audit-room.html">
+<link rel="stylesheet" href="audit-room.css">
+<link rel="stylesheet" href="site.css">
+<script src="site.js" data-active="audit" defer></script>
+<script src="lib/pdf.min.js" defer></script>
+<script src="lib/pdf-lib.min.js" defer></script>
+<script src="audit-room.js" defer></script>
+</head>
+<body><main>
+<nav class="tabs" aria-label="Audit Intelligence tools"><span class="grp">Audit Intelligence tools</span><a class="tab" href="disclosure.html">FRS 102 disclosure checklist</a><a class="tab" href="consistency.html">Accounts consistency checker</a><a class="tab" href="size.html">Size and audit exemption</a><a class="tab" href="related.html">Related party finder</a><a class="tab" href="journals.html">Journal entry tester</a><a class="tab" href="tax.html">Tax note checker</a><a class="tab" href="audit-room.html" aria-current="page">Audit Room</a><a class="tab" href="addin.html">Excel add-in</a></nav>
+<h1>Audit Room</h1>
+<p class="sub">Request documents, review what comes back and collect signatures. Auditors and clients each have their own login.</p>
+<p id="msg" role="status"></p>
+<div id="view"><div class="card">Loading…</div></div>
+</main>
+<dialog id="sheet" aria-labelledby="sheetTitle"><div class="head"><h2 id="sheetTitle"></h2><button type="button" id="sheetClose">Close</button></div><p id="sheetMsg" role="alert"></p><div id="sheetBody"></div></dialog>
+</body></html>
