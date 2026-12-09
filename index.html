@@ -197,7 +197,7 @@ nav a,.btn,.logo small{white-space:nowrap}@media (min-width:901px){nav{gap:22px}
   <article class="tool" data-t="eir effective interest rate ifrs 9 amortised cost loan"><h3>EIR calculator</h3><p>Effective interest rate for amortised cost under IFRS 9.</p><a href="eir.html">Open the EIR calculator</a></article>
   <article class="tool soon" data-t="share option black scholes ifrs 2 share based payment"><h3>Share option valuation</h3><p>IFRS 2 share-based payments. In development.</p></article>
  </div>
- <p class="none" id="none">No tool matches that search. Try WACC, EIR, IBR or disclosure.</p>
+ <p class="none" id="none">No tool matches that search. Try WACC, EIR, IBR, disclosure or casting.</p>
 </div></section>
 
 <section id="audit"><div class="wrap">
@@ -205,6 +205,7 @@ nav a,.btn,.logo small{white-space:nowrap}@media (min-width:901px){nav{gap:22px}
  <p class="sub">AI-assisted tools for reviewing financial statements. The AI does the first pass with page references and quotes; you review every finding and keep the judgement.</p>
  <div class="tools">
   <article class="tool feat" data-t="disclosure checklist frs 102 section 1a small company companies act notes accounts audit review ai"><span class="tag">AI first-pass review</span><h3>FRS 102 disclosure checklist</h3><p>Scope the entity, upload the accounts (scanned PDFs included), and the AI flags missing FRS 102 and Companies Act disclosures with page references, ready for your workpaper.</p><a href="disclosure.html">Open the disclosure checklist</a></article>
+  <article class="tool feat" data-t="consistency checker casting cast totals tie notes primary statements comparatives prior year accounts audit review ai"><span class="tag">AI reads, code checks</span><h3>Accounts consistency checker</h3><p>Checks that totals cast, notes agree to the primary statements, the statements agree to each other and comparatives agree to last year&#39;s accounts, with every difference ready for your workpaper.</p><a href="consistency.html">Open the consistency checker</a></article>
   <article class="tool soon" data-t="audit tools in development"><h3>More audit tools</h3><p>In development. Tell us which review you would most like automated.</p></article>
  </div>
 </div></section>
@@ -262,7 +263,7 @@ nav a,.btn,.logo small{white-space:nowrap}@media (min-width:901px){nav{gap:22px}
  size();draw(0);window.addEventListener('resize',function(){size();draw(performance.now())});
  if(!RM){new IntersectionObserver(function(e){vis=e[0].isIntersecting}).observe(cv);(function loop(t){if(vis)draw(t);requestAnimationFrame(loop)})(0)}
  // routing
- var map=[['wacc.html',['wacc','discount','cost of capital','cost of equity','beta','impairment','ias 36','capm']],['ibr.html',['ibr','lease','borrowing','ifrs 16']],['eir.html',['eir','effective interest','ifrs 9','amortised','loan']],['disclosure.html',['disclosure','checklist','frs 102','section 1a','companies act','notes to the accounts']]];
+ var map=[['wacc.html',['wacc','discount','cost of capital','cost of equity','beta','impairment','ias 36','capm']],['ibr.html',['ibr','lease','borrowing','ifrs 16']],['eir.html',['eir','effective interest','ifrs 9','amortised','loan']],['disclosure.html',['disclosure','checklist','frs 102','section 1a','companies act','notes to the accounts']],['consistency.html',['consistency','cast','casting','tie','comparative','prior year','agree the notes']]];
  function route(t){t=t.toLowerCase();for(var i=0;i<map.length;i++)for(var j=0;j<map[i][1].length;j++)if(t.indexOf(map[i][1][j])>-1)return map[i][0];return null}
  var ta=document.getElementById('ta'),msg=document.getElementById('msg'),hs=document.getElementById('hs'),cards=[].slice.call(document.querySelectorAll('.tools [data-t]')),none=document.getElementById('none');
  function go(t,el){var u=route(t);if(u){location.href=u}else{el.textContent=t.trim()?'No calculator matches that yet. Try WACC, EIR or IBR.':'Describe what you want to calculate, for example a WACC or an EIR.'}}
