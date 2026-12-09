@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Company size and audit exemption checker (UK, 2025 thresholds) | FinQuant Labs</title>
+<meta name="description" content="Free UK company size checker: micro, small, medium or large under the Companies Act 2006 with the 6 April 2025 thresholds, the two-year rule, the transitional rule and group tests, plus whether the company is exempt from audit (s477, s479A, s480).">
+<style>
+:root{--bg:#eef1f0;--card:#fff;--ink:#12241f;--mut:#5d6d68;--line:#d6ddda;--eq:#0b6e5c;--warn:#9a5b00;--bad:#b3261e;--ok:#1e7a4f;--soft:#f6f8f7;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1614;--card:#16211e;--ink:#e6eeeb;--mut:#93a39d;--line:#2a3833;--eq:#3fc2a6;--warn:#e8a64a;--bad:#ff8a80;--ok:#5fd39b;--soft:#1b2926}}
+:root:root{--ok:#5fd39b}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:0 0 4px;font-weight:600}h2{font-size:16px;margin:0 0 10px;font-weight:600}h3{font-size:14.5px;margin:16px 0 6px;font-weight:600}
+.sub{color:var(--mut);margin:0 0 16px;max-width:78ch}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab,button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:6px;cursor:pointer;min-height:40px}
+a.tab{text-decoration:none;display:inline-flex;align-items:center}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--eq);outline-offset:1px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-bottom:14px}
+.card h2 .n{color:var(--mut);font-weight:500;font-size:13.5px;margin-left:8px}
+input,select{font:inherit;font-size:16px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+label.f{display:grid;gap:5px;font-size:13.5px;color:var(--mut)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 16px}
+.note{color:var(--mut);font-size:13px;margin:10px 0 0}
+.yrs{overflow-x:auto}.yt{border-collapse:collapse;width:100%;min-width:640px;font-size:14px}
+.yt th{text-align:left;font-size:12.5px;color:var(--mut);font-weight:600;padding:6px;border-bottom:1px solid var(--line)}
+.yt td{padding:5px 6px;border-bottom:1px solid var(--line)}.yt td:first-child{font-size:13.5px;color:var(--mut);white-space:nowrap}
+.yt input{font-size:14.5px;padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums}.yt input[type=date]{text-align:left}
+.chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:2px 22px}
+.chk label{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
+.chk input{width:auto;margin-top:3px;flex:none;accent-color:#2f6bff}
+.chk small{display:block;color:var(--mut);font-size:12px}
+.seg{display:inline-flex;gap:4px;flex-wrap:wrap}.seg button{min-height:36px;padding:6px 12px}
+.seg button[aria-pressed="true"]{background:linear-gradient(135deg,#2f6bff,#8b5cf6);color:#fff;border-color:transparent}
+.q{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:14px}
+.big{border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.big span{font-size:12.5px;color:var(--mut);display:block}.big b{display:block;font-size:26px;line-height:1.2;margin:2px 0}.big small{color:var(--mut);font-size:13px}
+.big.ok b{color:var(--ok)}.big.bad b{color:var(--bad)}.big.warn b{color:var(--warn)}
+ul.why{margin:6px 0 0;padding-left:20px}ul.why li{margin:4px 0;font-size:14px}ul.why li small{color:var(--mut)}
+.mt{border-collapse:collapse;width:100%;font-size:13.5px;min-width:560px}.mt th,.mt td{padding:6px;border-bottom:1px solid var(--line);text-align:left}.mt th{font-size:12.5px;color:var(--mut)}
+.y{color:var(--ok);font-weight:600}.n{color:var(--bad);font-weight:600}.u{color:var(--warn);font-weight:600}
+.stm{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:14px}.stm p{margin:6px 0}
+.run{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.go{background:#2f6bff;color:#fff;border-color:transparent;font-weight:600}
+[hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="site.css">
+<script src="site.js" data-active="audit" defer></script>
+</head>
+<body><main>
+<nav class="tabs" aria-label="Audit Intelligence tools"><span class="grp">Audit Intelligence tools</span><a class="tab" href="disclosure.html">FRS 102 disclosure checklist</a><a class="tab" href="consistency.html">Accounts consistency checker</a><a class="tab" href="size.html" aria-current="page">Size and audit exemption</a><a class="tab" href="related.html">Related party finder</a></nav>
+<h1>Company size and audit exemption checker</h1>
+<p class="sub">Works out whether a UK company is micro, small, medium-sized or large under the Companies Act 2006, and whether it is exempt from audit. It applies the 6 April 2025 thresholds, the two-year rule, the transitional rule, group tests and the exclusions. Free, no sign-in, and nothing you enter leaves your browser.</p>
+
+<div class="card">
+ <h2>1. The company's figures<span class="n">Enter this year and at least one earlier year for the two-year rule</span></h2>
+ <div class="two" style="margin-bottom:12px"><label class="f">Company name (optional)<input id="ent" autocomplete="off" placeholder="e.g. Example Trading Ltd"></label><label class="f">First financial year (since incorporation)<select id="first"><option value="-1">None of the years below</option><option value="0">This year</option><option value="1">Last year</option><option value="2">2 years ago</option><option value="3">3 years ago</option></select></label></div>
+ <div class="yrs"><table class="yt" id="yt"></table></div>
+ <p class="note">Turnover limits are reduced proportionately for periods that are not 12 months. Balance sheet total is total assets (fixed plus current assets) before deducting liabilities. Employees is the average monthly headcount of people employed under contracts of service, including directors with service contracts.</p>
+</div>
+
+<div class="card">
+ <h2>2. About the company<span class="n">Tick anything that applied at any time in the year</span></h2>
+ <div class="chk" id="ex"></div>
+ <h3>Group</h3>
+ <div class="q"><span>Was the company a parent or a subsidiary at any time in the year?</span><span class="seg" data-k="grp"></span></div>
+ <div id="grpq" hidden>
+  <div class="q"><span>Is it a parent company (does it have subsidiaries)?</span><span class="seg" data-k="par"></span></div>
+  <div class="q"><span>Is it a subsidiary?</span><span class="seg" data-k="sub"></span></div>
+  <div class="chk" id="gex" style="margin-top:4px"></div>
+  <h3>Group figures <span class="note" style="font-weight:400">(the whole group: the ultimate parent and all its subsidiaries)</span></h3>
+  <div class="q"><span>The group turnover and balance sheet figures below are</span><span class="seg" data-k="basis"></span></div>
+  <div class="yrs"><table class="yt" id="gt"></table></div>
+  <p class="note">Net figures are after eliminating intra-group balances and transactions; gross figures are a simple total. The law lets you use either for each test; this tool uses the basis you choose.</p>
+ </div>
+ <h3>Dormant</h3>
+ <div class="q"><span>Was the company dormant (no significant accounting transactions)?</span><span class="seg" data-k="dorm"></span></div>
+ <div class="q" id="gaq" hidden><span>Is it required to prepare group accounts for the year?</span><span class="seg" data-k="ga"></span></div>
+ <div id="subq" hidden>
+  <h3>Subsidiary audit exemption (s479A)</h3>
+  <div class="chk" id="sx"></div>
+ </div>
+ <h3>Members and articles</h3>
+ <div class="chk" id="mx"></div>
+</div>
+
+<div class="card" id="res">
+ <h2>3. Result<span class="n" id="resn"></span></h2>
+ <div class="out" id="out"></div>
+ <h3>Why</h3><ul class="why" id="why"></ul>
+ <h3>Year by year</h3><div class="yrs"><table class="mt" id="mt"></table></div>
+ <div id="stmw" hidden><h3>Statements needed on the balance sheet (s475(2) and (3))</h3><div class="stm" id="stm"></div></div>
+ <div class="run"><button class="go" id="cpy">Copy the conclusion for the file</button><button id="clr">Clear</button><span class="note" id="cpst" style="margin:0"></span></div>
+ <p class="note">Sources: Companies Act 2006 ss382–384B (small and micro), 465–467 (medium), 476–481 (audit exemptions), and SI 2024/1303 (thresholds for financial years beginning on or after 6 April 2025, with the transitional rule in regulation 3), checked on legislation.gov.uk. For years beginning 1 January 2016 to 5 April 2025 the earlier thresholds apply. This tool does not cover LLPs, charities' audit rules under charity law, or years beginning before 2016. It supports your judgement: check the result against the legislation.</p>
+</div>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const YRS=['This year','Last year','2 years ago','3 years ago'];
+// thresholds: "not more than" each limit; employees are the average number
+const TH={
+ new:{label:'thresholds for years beginning on or after 6 April 2025',micro:{t:1e6,b:5e5,e:10},small:{t:15e6,b:7.5e6,e:50},medium:{t:54e6,b:27e6,e:250},
+  gsmall:{net:{t:15e6,b:7.5e6},gross:{t:18e6,b:9e6},e:50},gmedium:{net:{t:54e6,b:27e6},gross:{t:64e6,b:32e6},e:250}},
+ old:{label:'thresholds for years beginning 1 January 2016 to 5 April 2025',micro:{t:632e3,b:316e3,e:10},small:{t:10.2e6,b:5.1e6,e:50},medium:{t:36e6,b:18e6,e:250},
+  gsmall:{net:{t:10.2e6,b:5.1e6},gross:{t:12.2e6,b:6.1e6},e:50},gmedium:{net:{t:36e6,b:18e6},gross:{t:43.2e6,b:21.6e6},e:250}}};
+const EX=[['pub','A public company (plc)'],['trd','A traded company','Shares admitted to trading on a UK regulated market'],['fin','An authorised insurance company, banking company, e-money issuer, MiFID investment firm or UCITS management company, or carrying on insurance market activity'],['mtf','A scheme funder of a Master Trust pension scheme'],['srb','A special register body or employers’ association','Under trade union and labour relations law'],['p4a','Authorised by the FCA or PRA to carry on a regulated activity','Part 4A FSMA permission (excludes the medium-sized regime)'],['chy','A charity','Cannot use the micro-entity regime; charity law has its own audit rules'],['mif','An investment undertaking, financial holding undertaking, credit institution or insurance undertaking','Cannot use the micro-entity regime']];
+const GEX=[['inel','The group is ineligible','Any group member is a traded company, a body corporate with shares on a UK regulated market, a non-small company with Part 4A permission, an e-money issuer, a small insurer, bank, MiFID firm or UCITS manager, carries on insurance market activity, or is a Master Trust funder'],['cons','The company is included in consolidated group accounts for the year, or is a parent preparing group accounts voluntarily','Cannot use the micro-entity regime (s384B(2))']];
+const SX=[['ukp','The parent is established under the law of a part of the UK'],['agr','All the company’s members agreed to the exemption for the year'],['gtee','The parent has given a guarantee under s479C for the year'],['incl','The company is included in the parent’s consolidated accounts for the year'],['disc','The parent’s consolidated accounts disclose that the company is exempt under s479A'],['file','The documents required by s479A(2)(d) are delivered to Companies House on or before the company’s accounts are filed','Notice of the members’ agreement, the s479C statement, and the parent’s consolidated accounts, auditor’s report and annual report']];
+const MX=[['art','The articles of association require an audit'],['ntc','Members holding at least 10% gave notice requiring an audit (s476)','By nominal value of the shares (or 10% of members if no share capital), given during the year and at least one month before the year end']];
+const LS='fq-size.v1';
+let S={grp:'N',par:'N',sub:'N',basis:'net',dorm:'no',ga:'N',x:{},y:[{},{},{},{}],g:[{},{},{},{}],first:'-1',ent:''};
+try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s)S={...S,...s}}catch(e){}
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+
+// ---------- inputs
+const num=v=>{const s=String(v??'').replace(/[£,\s]/g,'');if(s==='')return null;const n=parseFloat(s);return Number.isFinite(n)?n:null};
+const show=v=>v==null||v===''?'':String(v);
+function yearTable(id,key,emp){
+ const rows=[['end','Year end','date'],['m','Months in the period','m'],['t','Turnover (£)','n'],['b','Balance sheet total (£)','n'],['e','Average employees','n']];
+ $(id).innerHTML=`<thead><tr><th></th>${YRS.map(y=>`<th>${y}</th>`).join('')}</tr></thead><tbody>${rows.map(([k,l,t])=>`<tr><td>${l}</td>${YRS.map((_,i)=>`<td><input data-s="${key}" data-i="${i}" data-k="${k}" ${t==='date'?'type="date"':'inputmode="decimal"'} value="${esc(k==='m'||k==='end'?(S[key][i][k]??''):(num(S[key][i][k])!=null?num(S[key][i][k]).toLocaleString('en-GB',{maximumFractionDigits:2}):''))}" placeholder="${k==='m'?'12':''}" aria-label="${l}, ${YRS[i]}"></td>`).join('')}</tr>`).join('')}</tbody>`}
+function chk(id,list){$(id).innerHTML=list.map(([k,l,s])=>`<label><input type="checkbox" data-x="${k}" ${S.x[k]?'checked':''}><span>${esc(l)}${s?`<small>${esc(s)}</small>`:''}</span></label>`).join('')}
+function seg(){document.querySelectorAll('.seg').forEach(el=>{const k=el.dataset.k,opt=k==='basis'?[['net','Net'],['gross','Gross']]:k==='dorm'?[['no','No'],['form','Since formation'],['prev','Since the end of last year']]:[['Y','Yes'],['N','No']];
+ el.innerHTML=opt.map(([v,l])=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${l}</button>`).join('')})}
+function vis(){$('#grpq').hidden=S.grp!=='Y';$('#subq').hidden=!(S.grp==='Y'&&S.sub==='Y');$('#gaq').hidden=S.dorm!=='prev'}
+function init(){$('#ent').value=S.ent||'';$('#first').value=S.first;yearTable('#yt','y');yearTable('#gt','g');chk('#ex',EX);chk('#gex',GEX);chk('#sx',SX);chk('#mx',MX);seg();vis();calc()}
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.s){const r=S[t.dataset.s][+t.dataset.i];r[t.dataset.k]=t.value;save();calc()}else if(t.id==='ent'){S.ent=t.value;save();calc()}});
+document.addEventListener('focusout',e=>{const t=e.target;if(t.dataset.s&&['t','b','e'].includes(t.dataset.k)){const v=num(t.value);if(v!=null)t.value=v.toLocaleString('en-GB',{maximumFractionDigits:2})}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.x){S.x[t.dataset.x]=t.checked;save();calc()}else if(t.id==='first'){S.first=t.value;save();calc()}});
+document.addEventListener('click',e=>{const b=e.target.closest('.seg button');if(!b)return;S[b.dataset.k]=b.dataset.v;save();seg();vis();calc()});
+$('#clr').addEventListener('click',()=>{localStorage.removeItem(LS);location.reload()});
+
+// ---------- the rules (pure functions)
+const months=r=>{const m=num(r.m);return m&&m>0?m:12};
+const startOf=r=>{if(!r.end)return null;const d=new Date(r.end+'T00:00:00Z');if(isNaN(d))return null;const s=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()-Math.round(months(r)),d.getUTCDate()+1));return s.toISOString().slice(0,10)};
+// conditions met for one year: two or more of the three. true / false / null (not enough figures to tell)
+function met(r,lim){const t=num(r.t),b=num(r.b),e=num(r.e),tl=lim.t*months(r)/12;
+ const tests=[t==null?null:t<=tl,b==null?null:b<=lim.b,e==null?null:e<=lim.e],yes=tests.filter(x=>x===true).length,no=tests.filter(x=>x===false).length;
+ return yes>=2?true:no>=2?false:null}
+function metG(r,lims,basis){const L={t:lims[basis].t,b:lims[basis].b,e:lims.e};return met(r,L)}
+// two-year rule: status changes only if the conditions are met (or not met) in two consecutive years.
+// arr is oldest first; firstIdx is the position of the company's first financial year (or -1)
+function qualify(metArr,firstIdx){const q=[];for(let i=0;i<metArr.length;i++){
+  if(i===firstIdx){q.push(metArr[i]);continue}
+  if(i===0||metArr[i]==null){q.push(null);continue}
+  q.push(metArr[i-1]!=null&&metArr[i]===metArr[i-1]?metArr[i]:q[i-1])}return q}
+const has=r=>r&&(num(r.t)!=null||num(r.b)!=null||num(r.e)!=null);
+
+function calc(){
+ const X=S.x,why=[],cur=S.y[0];
+ // the chain: the years that have figures, oldest first, stopping at the company's first year
+ let idx=[0,1,2,3].filter(i=>has(S.y[i]));const fy=+S.first;if(fy>=0)idx=idx.filter(i=>i<=fy);
+ // keep only an unbroken run back from this year
+ const run=[];for(let i=0;i<4;i++){if(idx.includes(i))run.push(i);else break}
+ const chain=run.slice().reverse(),firstPos=fy>=0?chain.indexOf(fy):-1;
+ if(!has(cur)){$('#out').innerHTML=`<div class="big"><span>Result</span><b>Enter the figures</b><small>Fill in this year’s turnover, balance sheet total and employees.</small></div>`;$('#why').innerHTML='';$('#mt').innerHTML='';$('#stmw').hidden=true;$('#resn').textContent='';return}
+ const st=startOf(cur);
+ let T=TH.new,trans=false;
+ if(st&&st<'2025-04-06'){T=TH.old}else if(st)trans=true;
+ if(st&&st<'2016-01-01')why.push(`<li><span class="u">Not covered:</span> this year began before 1 January 2016, when different thresholds applied. The result below uses the 2016 thresholds and may be wrong.</li>`);
+ if(!st)why.push(`<li><span class="u">Enter this year’s year end</span> so the right thresholds can be chosen. Until then the 6 April 2025 thresholds are used.</li>`);
+ const tiers=['micro','small','medium'],m={},q={};
+ for(const k of tiers){m[k]=chain.map(i=>met(S.y[i],T[k]));q[k]=qualify(m[k],firstPos)}
+ const isGrp=S.grp==='Y',isPar=isGrp&&S.par==='Y',isSub=isGrp&&S.sub==='Y';
+ let gq={},gm={},gchain=[];
+ if(isGrp){const gidx=[];for(let i=0;i<4;i++){if(has(S.g[i]))gidx.push(i);else break}gchain=gidx.slice().reverse();const gfp=fy>=0?gchain.indexOf(fy):-1;
+  for(const k of ['gsmall','gmedium']){gm[k]=gchain.map(i=>metG(S.g[i],T[k],S.basis));gq[k]=qualify(gm[k],gfp)}}
+ const last=a=>a&&a.length?a[a.length-1]:null;
+ const Q={micro:last(q.micro),small:last(q.small),medium:last(q.medium),gs:isGrp?last(gq.gsmall):null,gm:isGrp?last(gq.gmedium):null};
+ const word=v=>v===true?'yes':v===false?'no':'can’t tell yet';
+ // ---- size
+ const exSmall=X.pub||X.fin||X.mtf||(isGrp&&X.inel);
+ // s467 excludes Part 4A permission holders, insurance market activity, e-money issuers, Master Trust funders: banks and insurers have Part 4A permission
+ const exMedium=X.pub||X.p4a||X.fin||X.mtf||(isGrp&&X.inel);
+ const exMicro=exSmall||X.chy||X.mif||(isGrp&&X.cons);
+ const smallOk=Q.small===true&&(!isPar||Q.gs===true),microOk=Q.micro===true&&(!isPar||Q.gs===true),medOk=Q.medium===true&&(!isPar||Q.gm===true);
+ let size,sizeCls='ok',sizeNote='';
+ const unknown=(Q.small==null&&!exSmall)||(isPar&&Q.gs==null&&!exSmall);
+ if(microOk&&!exMicro){size='Micro-entity';sizeNote='Can use the micro-entity regime (FRS 105) or the small regime (FRS 102 Section 1A).'}
+ else if(smallOk&&!exSmall){size='Small';sizeNote='Can use the small companies regime (FRS 102 Section 1A).'}
+ else if(unknown){size='Can’t tell yet';sizeCls='warn';sizeNote='Add an earlier year’s figures (or mark the first financial year) to apply the two-year rule.'}
+ else if(medOk&&!exMedium){size='Medium-sized';sizeNote='Can use the medium-sized exemptions.'}
+ else if(Q.medium==null&&!exMedium){size='Can’t tell yet';sizeCls='warn';sizeNote='Add an earlier year’s figures to apply the two-year rule for the medium-sized test.'}
+ else{size='Large';sizeCls='bad';sizeNote='No size exemptions available.'}
+ why.push(`<li>Using the ${T.label}${trans?'. Under the transitional rule (SI 2024/1303 reg 3), earlier years are also tested against the new thresholds':''}. <small>${st?'This year began '+new Date(st+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})+'.':''}</small></li>`);
+ if(months(cur)!==12)why.push(`<li>This period is ${months(cur)} months, so the turnover limits are adjusted to ${months(cur)}/12 of the annual figure (s382(4)).</li>`);
+ why.push(`<li>Small test on the company’s own figures: <b>${word(Q.small)}</b>; micro: <b>${word(Q.micro)}</b>; medium: <b>${word(Q.medium)}</b>. <small>Two of three limits in a year; a change of status needs two consecutive years (ss382(2), 384A, 465).</small></li>`);
+ if(isPar)why.push(`<li>As a parent, it is small only if the group it heads is a small group: <b>${word(Q.gs)}</b>; medium only if the group is medium: <b>${word(Q.gm)}</b> (ss383, 466). <small>Group figures on a ${S.basis} basis.</small></li>`);
+ if(X.pub)why.push(`<li>A public company can’t use the micro, small or medium regimes (ss384, 467).</li>`);
+ if(X.fin||X.mtf)why.push(`<li>Insurers, banks, e-money issuers, MiFID firms, UCITS managers, insurance market participants and Master Trust funders are excluded from the small regime (s384(1)(b)).</li>`);
+ if(X.p4a&&!exSmall&&size!=='Small'&&size!=='Micro-entity')why.push(`<li>Part 4A FSMA permission excludes the company from the medium-sized regime (s467(1)(b)).</li>`);
+ if(isGrp&&X.inel)why.push(`<li>Membership of an ineligible group excludes the small and medium regimes (ss384(1)(c), 467(1)(c)) and the group audit route in s479.</li>`);
+ if(Q.micro===true&&exMicro&&!exSmall)why.push(`<li>The figures meet the micro limits, but the micro regime is excluded (${[X.chy&&'charity',X.mif&&'financial undertaking',isGrp&&X.cons&&'included in consolidated accounts'].filter(Boolean).join(', ')}; s384B).</li>`);
+ if(isPar&&Q.small===true&&Q.gs===false)why.push(`<li>The company’s own figures are small, but the group isn’t, so it isn’t small.</li>`);
+ // ---- audit
+ let aud,audCls,audNote,route='';
+ const forced=X.art||X.ntc;
+ // s477 small companies exemption: company's own figures under s382(1)-(6) (s477(4)), not excluded by s478, and the group condition in s479
+ const s477size=Q.small===true;
+ const s478=X.pub||X.fin||X.mtf||X.srb;
+ const dormSub=isSub&&!isPar&&(S.dorm==='form'||S.dorm==='prev');
+ const s479=!isGrp||(Q.gs===true&&!X.inel)||dormSub;
+ const ok477=s477size&&!s478&&s479;
+ // s479A subsidiary exemption
+ const sxAll=SX.every(([k])=>X[k]);
+ const s479B=X.trd||X.fin||X.mtf||X.srb;
+ const ok479A=isSub&&sxAll&&!s479B;
+ // s480 dormant: since formation, or since last year end and entitled to the small regime (ignoring public company or ineligible group) and no group accounts; s481 exclusions
+ const smallIgnoring=(Q.small===true&&(!isPar||Q.gs===true))&&!(X.fin||X.mtf);
+ const ok480=(S.dorm==='form'||(S.dorm==='prev'&&smallIgnoring&&S.ga!=='Y'))&&!(X.trd||X.fin);
+ if(ok477)route='s477 (small companies)';else if(ok479A)route='s479A (subsidiary companies)';else if(ok480)route='s480 (dormant companies)';
+ if(forced){aud='Audit required';audCls='bad';audNote=X.art?'The articles require an audit.':'Members have required an audit under s476.';if(route)audNote+=` Otherwise exempt under ${route}.`}
+ else if(route){aud='Exempt from audit';audCls='ok';audNote='Under '+route+'.'}
+ else if(Q.small==null&&!s478&&!(isSub&&ok479A)&&S.dorm==='no'){aud='Can’t tell yet';audCls='warn';audNote='Add an earlier year to apply the two-year rule.'}
+ else{aud='Audit required';audCls='bad';audNote='No audit exemption applies.'}
+ // audit reasons
+ if(s477size&&!s478&&!s479)why.push(`<li>The company’s own figures are small, but as a group company it can use s477 only if the group is small and not ineligible (s479): group small <b>${word(Q.gs)}</b>${X.inel?', group ineligible':''}.</li>`);
+ if(s477size&&s478)why.push(`<li>s477 is not available to ${[X.pub&&'public companies',(X.fin||X.mtf)&&'insurers, banks, e-money issuers, MiFID firms, UCITS managers, insurance market participants or Master Trust funders',X.srb&&'special register bodies or employers’ associations'].filter(Boolean).join(', ')} (s478).</li>`);
+ if(ok477&&isGrp&&!dormSub)why.push(`<li>The group qualifies as small and isn’t ineligible, so the group condition in s479 is met.</li>`);
+ if(dormSub&&ok477&&isGrp&&Q.gs!==true)why.push(`<li>The group isn’t small, but a subsidiary that was dormant throughout its time as a group company is not excluded by s479 (s479(3)).</li>`);
+ if(isSub){const miss=SX.filter(([k])=>!X[k]).map(([,l])=>l);
+  if(s479B)why.push(`<li>The subsidiary exemption (s479A) is not available to a traded company, an insurer, bank, e-money issuer, MiFID firm, UCITS manager, insurance market participant, Master Trust funder, special register body or employers’ association (s479B).</li>`);
+  else if(miss.length&&!ok477)why.push(`<li>Subsidiary exemption (s479A) not yet met. Still needed: ${miss.map(esc).join('; ')}.</li>`);
+  else if(ok479A)why.push(`<li>All the s479A conditions are ticked. The parent’s guarantee covers all the company’s outstanding liabilities at the year end until they are satisfied (s479C).</li>`)}
+ if(S.dorm!=='no'){if(X.trd||X.fin)why.push(`<li>The dormant exemption is not available to traded companies, insurers, banks, e-money issuers, MiFID firms, UCITS managers or insurance market participants (s481).</li>`);
+  else if(S.dorm==='prev'&&!smallIgnoring)why.push(`<li>Dormant since the end of last year, but s480 also needs the company to be entitled to the small companies regime (ignoring being a public company or in an ineligible group).</li>`);
+  else if(S.dorm==='prev'&&S.ga==='Y')why.push(`<li>Dormant, but s480 is not available if the company must prepare group accounts.</li>`);
+  else if(ok480)why.push(`<li>Dormant ${S.dorm==='form'?'since formation':'since the end of last year'}: exempt under s480${X.pub?' (a dormant public company can use s480)':''}.</li>`)}
+ if(forced)why.push(`<li>${X.art?'The articles require an audit, so the company must have one whatever its size.':'Members holding at least 10% can require an audit by notice given during the year and at least one month before the year end (s476).'}</li>`);
+ // ---- render
+ $('#resn').textContent=S.ent||'';
+ $('#out').innerHTML=`<div class="big ${sizeCls}"><span>Company size</span><b>${size}</b><small>${sizeNote}</small></div><div class="big ${audCls}"><span>Audit</span><b>${aud}</b><small>${esc(audNote)}</small></div>`;
+ $('#why').innerHTML=why.join('');
+ // year table
+ const yn=v=>v===true?'<span class="y">Yes</span>':v===false?'<span class="n">No</span>':'<span class="u">?</span>';
+ const lbl=i=>{const r=S.y[i];return YRS[i]+(r.end?` (to ${new Date(r.end+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})})`:'')+(i===fy?' · first year':'')};
+ $('#mt').innerHTML=`<thead><tr><th>Year</th><th>Micro limits met</th><th>Qualifies micro</th><th>Small limits met</th><th>Qualifies small</th><th>Medium limits met</th><th>Qualifies medium</th>${isGrp?'<th>Group small limits met</th><th>Group qualifies small</th>':''}</tr></thead><tbody>${chain.map((i,p)=>{const gp=gchain.indexOf(i);return`<tr><td>${esc(lbl(i))}</td><td>${yn(m.micro[p])}</td><td>${yn(q.micro[p])}</td><td>${yn(m.small[p])}</td><td>${yn(q.small[p])}</td><td>${yn(m.medium[p])}</td><td>${yn(q.medium[p])}</td>${isGrp?`<td>${gp>=0?yn(gm.gsmall[gp]):'–'}</td><td>${gp>=0?yn(gq.gsmall[gp]):'–'}</td>`:''}</tr>`}).reverse().join('')}</tbody>`;
+ // statements
+ const ye=cur.end?new Date(cur.end+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'[year end]';
+ $('#stmw').hidden=!(route&&!forced);
+ if(route&&!forced){const sec=ok477?'section 477 of the Companies Act 2006 relating to small companies':ok479A?'section 479A of the Companies Act 2006 relating to subsidiary companies':'section 480 of the Companies Act 2006 relating to dormant companies';
+  $('#stm').innerHTML=`<p>For the year ending ${esc(ye)} the company was entitled to exemption from audit under ${sec}.</p><p>The members have not required the company to obtain an audit of its accounts for the year in question in accordance with section 476.</p><p>The directors acknowledge their responsibilities for complying with the requirements of the Act with respect to accounting records and the preparation of accounts.</p>${size==='Small'||size==='Micro-entity'?'<p>These accounts have been prepared in accordance with the provisions applicable to companies subject to the small companies’ regime.</p>':''}<p class="note" style="margin:6px 0 0">Wording in common use; check it against your firm’s templates. The statements go on the balance sheet, above the directors’ signature.</p>`}
+ window.__R={size,aud,route,Q};
+}
+$('#cpy').addEventListener('click',async()=>{const R=window.__R||{};const t=[`Company size and audit exemption: ${S.ent||'(company)'}`,`Year end: ${S.y[0].end||'not entered'}`,`Size: ${R.size}`,`Audit: ${R.aud}${R.route?' – '+R.route:''}`,'','Reasons:',...[...document.querySelectorAll('#why li')].map(li=>'- '+li.innerText.replace(/\s+/g,' ')),'',`Prepared ${new Date().toLocaleDateString('en-GB')} with the FinQuant Labs size checker (Companies Act 2006 ss382–384B, 465–467, 476–481; SI 2024/1303). Reviewer judgement required.`].join('\n');
+ try{await navigator.clipboard.writeText(t);$('#cpst').textContent='Copied.'}catch(e){$('#cpst').textContent='Copy was blocked by the browser.'}});
+init();
+}
+</script>
+</body></html>
