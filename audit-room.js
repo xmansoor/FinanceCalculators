@@ -120,7 +120,7 @@
     var top = h('div', { class: 'row' }, h('span', { class: 'mut' }, home.user.name + ' · ' + (aud ? 'Auditor, ' : 'Client of ') + home.firm),
       btn('Sign out', function () { setToken(null); home = null; eid = null; say(''); signInView(); }, 'link'));
     var tools = aud && h('div', { class: 'row' }, btn('New client', newClient), btn('People', peopleSheet),
-      e && btn('Roll forward', function () { run(async function () { var j = await api('rollForward', { engagementId: eid }); await load(j.engagementId); say('Rolled forward to the next year end.'); }); }),
+      e && btn('Roll forward', function () { run(async function () { var j = await api('rollForward', { engagementId: eid }); tab = 'requests'; filter = 'all'; await load(j.engagementId); say('Rolled forward to the next year end.'); }); }),
       e && data.requests.length ? btn('Export CSV', exportCsv) : null);
     var waiting = data.documents.filter(function (d) { return d.status === 'awaiting' && d.signers.some(function (s) { return s.user_id === home.user.id && !s.signed_at; }); }).length;
     var tabs = h('div', { class: 'row' }, [['requests', 'Requests'], ['sign', 'Signatures' + (waiting ? ' (' + waiting + ' for you)' : '')]].map(function (t) {
@@ -282,6 +282,10 @@
   }
 
   function sendSheet() {
+    run(async function () { home = await api('home'); sendForm(); }); // pick up people invited a moment ago
+  }
+
+  function sendForm() {
     var e = current();
     var people = home.people.filter(function (p) { return p.role === 'auditor' || p.client_id === e.client_id; });
     var checks = people.map(function (p) { return h('label', { class: 'ck' }, h('input', { type: 'checkbox', name: 'signer', value: p.id }), p.name + ' (' + (p.role === 'auditor' ? 'Auditor' : 'Client') + ')'); });
