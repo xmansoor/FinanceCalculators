@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FinQuant Labs Audit Tools for Excel: free add-in for auditors | FinQuant Labs</title>
+<meta name="description" content="Free Excel add-in for UK auditors: journal entry testing and tax note checks run inside Excel. Your data stays in the workbook: nothing is uploaded and no AI is used. Install on Windows, Mac or Excel on the web.">
+<style>
+:root{--card:#fff;--ink:#12241f;--mut:#5d6d68;--line:#d6ddda;--eq:#0b6e5c;--ok:#1e7a4f;--soft:#f6f8f7}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--card:#16211e;--ink:#e6eeeb;--mut:#93a39d;--line:#2a3833;--eq:#3fc2a6;--ok:#5fd39b;--soft:#1b2926}}
+:root:root{--ok:#5fd39b}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:24px;margin:0 0 6px;font-weight:700}h2{font-size:17px;margin:0 0 10px;font-weight:600}h3{font-size:15px;margin:14px 0 4px;font-weight:600}
+.sub{color:var(--mut);margin:0 0 16px;max-width:74ch}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:6px;text-decoration:none;display:inline-flex;align-items:center;min-height:40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-bottom:14px}
+.hero{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center}
+@media (max-width:700px){.hero{grid-template-columns:1fr}}
+.dl{display:inline-flex;align-items:center;gap:8px;background:#2f6bff;color:#fff;font-weight:600;padding:12px 18px;border-radius:8px;text-decoration:none;font-size:16px}
+.priv{border:1px solid var(--ok);border-radius:10px;padding:10px 14px;margin:12px 0 0;font-size:14px}.priv b{color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+ol{margin:6px 0 0;padding-left:20px}ol li{margin:4px 0}
+code{font-size:13px;background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:1px 5px;word-break:break-all}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12.5px;color:var(--mut)}
+.y{color:var(--ok);font-weight:600}
+.note{color:var(--mut);font-size:13px}
+</style>
+<link rel="stylesheet" href="site.css">
+<script src="site.js" data-active="audit" defer></script>
+</head>
+<body><main>
+<nav class="tabs" aria-label="Audit Intelligence tools"><span class="grp">Audit Intelligence tools</span><a class="tab" href="disclosure.html">FRS 102 disclosure checklist</a><a class="tab" href="consistency.html">Accounts consistency checker</a><a class="tab" href="size.html">Size and audit exemption</a><a class="tab" href="related.html">Related party finder</a><a class="tab" href="journals.html">Journal entry tester</a><a class="tab" href="tax.html">Tax note checker</a><a class="tab" href="addin.html" aria-current="page">Excel add-in</a></nav>
+
+<div class="card hero">
+ <div><h1>Audit Tools for Excel</h1>
+ <p class="sub" style="margin:0">A free Excel add-in that runs journal entry testing and tax note checks right inside the workbook. Results come back as new sheets, ready for your file.</p>
+ <p class="priv"><b>Your data stays in the workbook.</b> The checks run on your computer inside Excel. Nothing is uploaded or stored, and no AI is used. Our website only provides the add-in’s screens; it never receives your data.</p></div>
+ <div><a class="dl" href="addin/manifest.xml" download="FinQuantLabs-AuditTools.xml">⬇ Download the add-in</a><p class="note" style="margin:8px 0 0">Version 1.0 · a small manifest file (XML)</p></div>
+</div>
+
+<div class="card">
+ <h2>What’s in it</h2>
+ <div class="grid">
+  <div><h3>Journal entry tests</h3><p class="note">Select the ledger sheet and run: unbalanced journals, weekend, bank holiday and out-of-hours postings, round sums, large journals, around and after the year end, backdated, keywords, flagged and rare users, rare accounts and pairings, duplicates, completeness and Benford. Adds “FQ JET” summary, flagged journals and flagged lines sheets.</p></div>
+  <div><h3>Tax note checks</h3><p class="note">Adds an input sheet for the tax note figures, then recomputes corporation tax (marginal relief, associated companies, periods straddling 1 April) and checks the rate, the reconciliation, the P&amp;L tie and deferred tax. Adds an “FQ Tax checks” sheet.</p></div>
+ </div>
+</div>
+
+<div class="card">
+ <h2>Install</h2>
+ <p class="note" style="margin:0 0 6px">Download the add-in first (the button above). Works in Excel for Microsoft 365 on Windows and Mac, and Excel on the web.</p>
+ <div class="grid">
+  <div><h3>Excel on the web (quickest)</h3><ol><li>Open a workbook at office.com.</li><li>Select <b>Home › Add-ins › More Settings</b>.</li><li>Select <b>Upload My Add-in</b>, browse to the downloaded file and select <b>Upload</b>.</li><li><b>Audit Tools</b> appears on the Home tab.</li></ol><p class="note">It’s kept in the browser, so add it again if you clear the cache or switch browser.</p></div>
+  <div><h3>Mac</h3><ol><li>In Finder press <b>Cmd + Shift + G</b> and go to <code>~/Library/Containers/com.microsoft.Excel/Data/Documents/wef</code> (create the <code>wef</code> folder if it isn’t there).</li><li>Copy the downloaded file into it.</li><li>Restart Excel, open a workbook, then <b>Home › Add-ins</b> and choose <b>FinQuant Labs Audit Tools</b>.</li></ol></div>
+  <div><h3>Windows</h3><ol><li>Put the downloaded file in a folder and share it (right-click › <b>Properties › Sharing › Share</b>); note its network path, e.g. <code>\\YOURPC\AddIns</code>.</li><li>In Excel: <b>File › Options › Trust Center › Trust Center Settings › Trusted Add-in Catalogs</b>. Enter the path, <b>Add catalog</b>, tick <b>Show in Menu</b>, OK.</li><li>Restart Excel, then <b>Home › Add-ins › Advanced › Shared Folder</b>, choose the add-in and <b>Add</b>.</li></ol></div>
+  <div><h3>For your whole firm</h3><p class="note">Your Microsoft 365 administrator can upload the same file once in the Microsoft 365 admin centre (Integrated apps) and deploy it to everyone, with no steps for each person.</p></div>
+ </div>
+</div>
+
+<div class="card">
+ <h2>Which tools use AI?</h2>
+ <p class="note" style="margin:0 0 8px">AI is used only to read documents like PDFs. Every check and calculation is ordinary code, so results are repeatable and cost nothing to run.</p>
+ <table><thead><tr><th>Tool</th><th>Where it runs</th><th>Uses AI?</th><th>Your data</th></tr></thead><tbody>
+  <tr><td>Journal entry tester</td><td>Excel add-in and website</td><td class="y">No</td><td>Stays on your computer</td></tr>
+  <tr><td>Tax note checker</td><td>Excel add-in and website</td><td class="y">No</td><td>Stays on your computer</td></tr>
+  <tr><td>Size and audit exemption checker</td><td>Website</td><td class="y">No</td><td>Stays on your computer</td></tr>
+  <tr><td>Related party finder</td><td>Website</td><td class="y">No</td><td>Company number sent to Companies House; ledger matched on your computer</td></tr>
+  <tr><td>Accounts consistency checker</td><td>Website</td><td>Only to read the PDF; code does the sums</td><td>Accounts text sent for reading, not stored</td></tr>
+  <tr><td>FRS 102 disclosure checklist</td><td>Website</td><td>Yes, first-pass review</td><td>Accounts text sent for reading, not stored</td></tr>
+ </tbody></table>
+</div>
+<p class="note">The add-in asks for permission to read and write the workbook, which it needs to read the ledger and add the results sheets. Updates arrive automatically: the add-in loads its screens from finquantlabs.live each time it opens. Questions or problems: use Feedback at the top of the page.</p>
+</main>
+</body></html>

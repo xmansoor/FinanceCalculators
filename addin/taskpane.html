@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinQuant Labs Audit Tools</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<script src="../lib/jet.js"></script>
+<script src="../lib/tax.js"></script>
+<style>
+:root{--ink:#14213d;--mut:#5d6b80;--line:#d9dee8;--card:#fff;--bg:#f5f7fb;--acc:#2f6bff;--bad:#b3261e;--ok:#1e7a4f;--warn:#9a5b00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif}
+header{display:flex;align-items:center;gap:8px;padding:12px 14px;background:linear-gradient(135deg,#0b1a3a,#1c2f6b);color:#fff}
+header b{font-size:15px}header small{display:block;color:#b9c4e4;font-size:11.5px}
+.logo{display:flex;gap:2px;align-items:flex-end;height:20px}.logo i{display:block;width:5px;border-radius:2px;background:linear-gradient(#8b5cf6,#2f6bff)}
+.priv{margin:10px 12px 0;padding:8px 10px;border:1px solid var(--ok);border-radius:8px;background:#fff;font-size:12.5px}.priv b{color:var(--ok)}
+nav{display:flex;gap:4px;margin:10px 12px 0}nav button{flex:1;padding:7px 4px;border:1px solid var(--line);background:#fff;border-radius:6px;font:inherit;cursor:pointer;color:var(--ink)}
+nav button[aria-pressed="true"]{background:var(--acc);color:#fff;border-color:var(--acc)}
+section{padding:6px 12px 18px}
+h2{font-size:14px;margin:14px 0 6px}
+p{margin:6px 0}.mut{color:var(--mut);font-size:12.5px}
+button.go{width:100%;padding:9px;border:0;border-radius:6px;background:var(--acc);color:#fff;font:600 13.5px "Segoe UI",system-ui,sans-serif;cursor:pointer;margin-top:8px}
+button.sec{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:#fff;font:inherit;cursor:pointer;margin-top:6px;color:var(--ink)}
+button:disabled{opacity:.5;cursor:not-allowed}
+label{display:grid;gap:3px;font-size:12px;color:var(--mut);margin-top:7px}
+input,select,textarea{font:inherit;font-size:13px;padding:6px 7px;border:1px solid var(--line);border-radius:5px;width:100%;background:#fff;color:var(--ink)}
+textarea{min-height:52px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+details{margin-top:8px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:4px 8px}details summary{cursor:pointer;font-weight:600;padding:4px 0}
+.st{margin-top:8px;font-size:12.5px;font-weight:600}
+.err{color:var(--bad)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.tiles div{background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px 8px}.tiles b{display:block;font-size:17px}.tiles span{font-size:11.5px;color:var(--mut)}.tiles .hit b{color:var(--bad)}
+.ck{background:#fff;border:1px solid var(--line);border-radius:6px;padding:7px 9px;margin-top:6px}.ck b{display:block;font-size:12.5px}.ck small{color:var(--mut);display:block}
+.pill{float:right;font-size:11px;font-weight:700;border:1px solid currentColor;border-radius:99px;padding:0 7px}.p-ok{color:var(--ok)}.p-diff{color:var(--bad)}.p-skip{color:var(--warn)}.p-info{color:var(--mut)}
+a{color:var(--acc)}
+footer{padding:4px 12px 16px;font-size:11.5px;color:var(--mut)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><span class="logo" aria-hidden="true"><i style="height:9px"></i><i style="height:14px"></i><i style="height:20px"></i></span><div><b>FinQuant Labs</b><small>Audit tools for Excel</small></div></header>
+<p class="priv"><b>Your data stays in this workbook.</b> The checks run on your computer inside Excel. Nothing is uploaded or stored, and no AI is used.</p>
+<nav><button type="button" data-tab="jet" aria-pressed="true">Journal tests</button><button type="button" data-tab="tax" aria-pressed="false">Tax note</button><button type="button" data-tab="more" aria-pressed="false">More</button></nav>
+
+<section id="jet">
+ <h2>1. The journal listing</h2>
+ <p class="mut">Open the sheet with the ledger export: one row per journal line, with headers.</p>
+ <button class="sec" id="useSheet">Use the active sheet</button><button class="sec" id="useSel">Use my selection</button>
+ <p class="st" id="jst">No data chosen yet.</p>
+ <details id="mapd" hidden><summary>Columns (matched automatically)</summary><div id="map"></div>
+  <div class="two"><label>Dates are<select id="dfmt"><option value="dmy">Day/month (UK)</option><option value="mdy">Month/day (US)</option></select></label><label>Signed amount +<select id="sign"><option value="dr">Debit</option><option value="cr">Credit</option></select></label></div></details>
+ <h2>2. Settings</h2>
+ <div class="two"><label>Year start<input id="ys" type="date"></label><label>Year end<input id="ye" type="date"></label></div>
+ <div class="two"><label>Large journal (£)<input id="thr" value="10,000"></label><label>Round sums (£)<input id="rnd" value="1,000"></label></div>
+ <details><summary>More settings</summary>
+  <div class="two"><label>Days around year end<input id="nye" value="5"></label><label>Backdated after (days)<input id="bkd" value="30"></label></div>
+  <div class="two"><label>Working hours from<input id="h1" value="7"></label><label>to<input id="h2" value="20"></label></div>
+  <div class="two"><label>Rare: journals or fewer<input id="rare" value="3"></label><label>Control total (TB debits)<input id="ctl" placeholder="optional"></label></div>
+  <label>Keywords<textarea id="kw">adjust, correction, correct, reverse, reversal, write off, write-off, suspense, plug, balancing, error, per md, per fd, per director, director, bonus, manual, override, misc, sundry, reclass, round</textarea></label>
+  <label>Users to flag<textarea id="usr" placeholder="e.g. JSMITH, Finance Director"></textarea></label>
+ </details>
+ <button class="go" id="runJet" disabled>Run the journal tests</button>
+ <p class="st" id="jprog"></p>
+ <div class="tiles" id="jtiles"></div>
+</section>
+
+<section id="tax" hidden>
+ <h2>1. Enter the tax note figures</h2>
+ <p class="mut">Adds a sheet called “FQ Tax inputs” with a cell for each figure. Fill in what you have from the accounts and the tax computation; each check runs when its figures are there.</p>
+ <button class="sec" id="mkTax">Create the input sheet</button>
+ <h2>2. Run the checks</h2>
+ <p class="mut">Writes the results to a sheet called “FQ Tax checks”: recomputed corporation tax with marginal relief, the rate, the reconciliation, the P&amp;L tie and deferred tax.</p>
+ <button class="go" id="runTax">Run the tax note checks</button>
+ <p class="st" id="tprog"></p>
+ <div id="tres"></div>
+</section>
+
+<section id="more" hidden>
+ <h2>Also on finquantlabs.live</h2>
+ <p class="mut">These run on the website. Size and audit exemption needs no data; the others read the accounts PDF.</p>
+ <p><a href="https://finquantlabs.live/size.html" target="_blank" rel="noopener">Size and audit exemption checker</a><br><span class="mut">Free, no AI, nothing leaves the browser.</span></p>
+ <p><a href="https://finquantlabs.live/related.html" target="_blank" rel="noopener">Related party finder</a><br><span class="mut">No AI. Looks the company up at Companies House; your ledger is matched in the browser.</span></p>
+ <p><a href="https://finquantlabs.live/consistency.html" target="_blank" rel="noopener">Accounts consistency checker</a><br><span class="mut">AI reads the PDF; code does every sum.</span></p>
+ <p><a href="https://finquantlabs.live/disclosure.html" target="_blank" rel="noopener">FRS 102 disclosure checklist</a><br><span class="mut">AI first-pass review of the notes.</span></p>
+</section>
+<footer>FinQuant Labs Audit Tools 1.0 · <a href="https://finquantlabs.live/addin.html" target="_blank" rel="noopener">Help and updates</a> · The tests flag risk; your judgement decides.</footer>
+
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var num=function(s){s=String(s==null?'':s).trim().replace(/[£,\s]/g,'');if(!s)return null;var neg=/^\(.*\)$/.test(s);var v=parseFloat(s.replace(/[()]/g,''));return isFinite(v)?(neg?-v:v):null};
+var CHUNK=20000; // rows per request, to stay inside Excel's payload limits
+document.querySelectorAll('nav button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('nav button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});['jet','tax','more'].forEach(function(t){$('#'+t).hidden=t!==b.dataset.tab})})});
+
+// ---------- helpers for writing results into the workbook
+function serialToIso(v){if(typeof v!=='number')return String(v||'').trim();var d=new Date(Math.round((v-25569)*864e5));return d.toISOString().slice(0,10)}
+async function freshSheet(ctx,name){var old=ctx.workbook.worksheets.getItemOrNullObject(name);await ctx.sync();if(!old.isNullObject){old.delete();await ctx.sync()}var sh=ctx.workbook.worksheets.add(name);return sh}
+async function writeRows(ctx,sh,r0,rows){for(var i=0;i<rows.length;i+=5000){var part=rows.slice(i,i+5000);sh.getRangeByIndexes(r0+i,0,part.length,part[0].length).values=part;await ctx.sync()}}
+function nf(range,rows,cols,f){var a=[];for(var i=0;i<rows;i++){var r=[];for(var j=0;j<cols;j++)r.push(f);a.push(r)}range.numberFormat=a}
+function pad(rows){var w=rows.reduce(function(m,r){return Math.max(m,r.length)},1);return rows.map(function(r){var x=r.slice();while(x.length<w)x.push('');return x.map(function(v){return v==null?'':v})})}
+
+// ---------- journal tests
+var ROWS=null,HEAD=null,MAP={},SRC='';
+async function readRange(which){$('#jst').textContent='Reading…';$('#jst').classList.remove('err');
+ try{await Excel.run(async function(ctx){
+  var sh=ctx.workbook.worksheets.getActiveWorksheet();sh.load('name');
+  var rng=which==='sel'?ctx.workbook.getSelectedRange():sh.getUsedRange(true);rng.load('rowCount,columnCount,rowIndex,columnIndex,address');await ctx.sync();
+  var all=[];
+  for(var r=0;r<rng.rowCount;r+=CHUNK){var n=Math.min(CHUNK,rng.rowCount-r),part=sh.getRangeByIndexes(rng.rowIndex+r,rng.columnIndex,n,rng.columnCount);part.load('values');await ctx.sync();all=all.concat(part.values);$('#jst').textContent='Reading… '+Math.min(r+n,rng.rowCount).toLocaleString('en-GB')+' rows'}
+  var h=FQJet.findHeader(all);HEAD=all[h].map(function(c,i){return String(c||'').trim()||'Column '+(i+1)});ROWS=all.slice(h+1).filter(function(r){return r.some(function(c){return c!==''&&c!=null})});
+  SRC=sh.name;MAP=FQJet.autoMap(HEAD);drawMap();
+  $('#jst').textContent=sh.name+': '+ROWS.length.toLocaleString('en-GB')+' lines, '+HEAD.length+' columns. Read inside Excel, nothing sent anywhere.';$('#runJet').disabled=false})}
+ catch(e){$('#jst').textContent='Could not read the sheet: '+e.message;$('#jst').classList.add('err')}}
+function drawMap(){$('#mapd').hidden=false;$('#map').innerHTML=FQJet.FIELDS.map(function(f){return '<label>'+esc(f[1])+'<select data-m="'+f[0]+'"><option value="">(none)</option>'+HEAD.map(function(h,i){return '<option value="'+i+'"'+(MAP[f[0]]===i?' selected':'')+'>'+esc(h)+'</option>'}).join('')+'</select></label>'}).join('');
+ var miss=['jid','date','acct'].filter(function(k){return MAP[k]==null});if(MAP.amt==null&&MAP.dr==null&&MAP.cr==null)miss.push('amount');if(miss.length){$('#mapd').open=true}}
+$('#map').addEventListener('change',function(e){var s=e.target;if(s.dataset.m)MAP[s.dataset.m]=s.value===''?undefined:+s.value});
+$('#useSheet').addEventListener('click',function(){readRange('sheet')});$('#useSel').addEventListener('click',function(){readRange('sel')});
+$('#runJet').addEventListener('click',async function(){
+ var o={dmy:$('#dfmt').value==='dmy',crPositive:$('#sign').value==='cr',ys:$('#ys').value,ye:$('#ye').value,thr:num($('#thr').value),rnd:num($('#rnd').value),nye:num($('#nye').value),bkd:num($('#bkd').value),h1:num($('#h1').value),h2:num($('#h2').value),rare:num($('#rare').value),kw:$('#kw').value,users:$('#usr').value,ctl:num($('#ctl').value)};
+ Object.keys(o).forEach(function(k){if(o[k]===null)delete o[k]});
+ $('#jprog').textContent='Testing…';$('#jprog').classList.remove('err');$('#runJet').disabled=true;
+ try{var r=FQJet.run(ROWS,MAP,o);if(r.error)throw new Error(r.error);
+  var J=r.J,R=r.RES,cnt={};J.forEach(function(j){j.hits.forEach(function(k){cnt[k]=(cnt[k]||0)+1})});
+  var flagged=FQJet.flaggedRows(J),fmt=FQJet.fmt;
+  $('#jprog').textContent='Writing the results to the workbook…';
+  await Excel.run(async function(ctx){
+   var sum=[['Journal entry testing','',''],['Data','Sheet “'+SRC+'”',''],['Prepared',new Date().toLocaleString('en-GB')+' with FinQuant Labs Audit Tools for Excel (run on this computer, nothing uploaded)',''],['','',''],['Completeness','',''],['Lines',r.LINES.length,''],['Journals',J.length,''],['Total debits',Math.round(R.tdr*100)/100,''],['Total credits',Math.round(R.tcr*100)/100,''],['Debits less credits',Math.round((R.tdr-R.tcr)*100)/100,''],['Control total (TB debits)',R.ctl==null?'Not entered':R.ctl,''],['Difference to control total',R.ctl==null?'':Math.round((R.tdr-R.ctl)*100)/100,''],['Posting dates',(R.from||'')+' to '+(R.to||''),''],['Lines skipped (date not read)',R.bad,''],['','',''],['Test','Journals flagged','']].concat(FQJet.TESTS.map(function(t){return[t[1],cnt[t[0]]||0,'']})).concat([['','',''],['Benford: first digit','Actual %','Expected %']]).concat(R.ben.map(function(b){return[b.d,Math.round(b.o*1000)/10,Math.round(b.e*1000)/10]})).concat([['Mean absolute deviation',Math.round(R.mad*10000)/10000,'']]);
+   var s1=await freshSheet(ctx,'FQ JET Summary');await writeRows(ctx,s1,0,sum);s1.getRange('A1').format.font.bold=true;s1.getRange('A1').format.font.size=14;s1.getRange('A:C').format.autofitColumns();
+   var s2=await freshSheet(ctx,'FQ JET Flagged');
+   if(flagged.length){var cols=Object.keys(flagged[0]),rows=[cols].concat(flagged.map(function(f){return cols.map(function(c){return f[c]})}));await writeRows(ctx,s2,0,rows);
+    var t=s2.tables.add(s2.getRangeByIndexes(0,0,rows.length,cols.length),true);t.name='FQ_JET_Flagged';t.style='TableStyleMedium2';nf(s2.getRangeByIndexes(1,4,rows.length-1,2),rows.length-1,2,'#,##0.00;(#,##0.00)');s2.getRange('A:I').format.autofitColumns()}
+   else s2.getRange('A1').values=[['No journals flagged.']];
+   var lines=[['Journal','Posting date','Effective date','Account','Account name','Description','User','Amount (Dr +, Cr −)','Score']];J.filter(function(j){return j.score>0}).forEach(function(j){j.lines.forEach(function(l){lines.push([j.id,l.d,l.eff||'',l.acct,l.acn,l.desc,l.user,l.amt,j.score])})});
+   var s3=await freshSheet(ctx,'FQ JET Lines');await writeRows(ctx,s3,0,lines.slice(0,300000));if(lines.length>1){var t3=s3.tables.add(s3.getRangeByIndexes(0,0,Math.min(lines.length,300000),9),true);t3.name='FQ_JET_Lines';t3.style='TableStyleLight9'}
+   s2.activate();await ctx.sync()});
+  $('#jprog').textContent=r.LINES.length.toLocaleString('en-GB')+' lines tested in '+(R.t/1000).toFixed(1)+'s. '+flagged.length.toLocaleString('en-GB')+' journals flagged: see the “FQ JET” sheets.';
+  $('#jtiles').innerHTML=FQJet.TESTS.filter(function(t){return cnt[t[0]]}).map(function(t){return '<div class="hit"><b>'+cnt[t[0]].toLocaleString('en-GB')+'</b><span>'+esc(t[1])+'</span></div>'}).join('')||'<div><b>0</b><span>Nothing flagged</span></div>';
+ }catch(e){$('#jprog').textContent='Stopped: '+e.message;$('#jprog').classList.add('err')}
+ $('#runJet').disabled=false});
+
+// ---------- tax note
+var TAXF=[['h','Period and profit'],['start','Period start (date)'],['end','Period end (date)'],['assoc','Associated companies (other than this one)'],['pbt','Profit before tax'],['plTax','Tax charge in the profit and loss account'],['tol','Rounding tolerance'],
+ ['h','Analysis of the tax charge (from the tax note; + charge, − credit)'],['curPeriod','Current tax on profits for the period'],['curPrior','Adjustments in respect of prior periods'],['curOther','Other current tax'],['curTotal','Total current tax'],['defOrig','Deferred tax: origination and reversal of timing differences'],['defRate','Deferred tax: effect of changes in tax rates'],['defPrior','Deferred tax: adjustments for prior periods'],['defTotal','Total deferred tax'],['noteTotal','Total tax charge per the note'],
+ ['h','Factors affecting the tax charge (the reconciliation)'],['reconRate','Rate stated (%)'],['reconOpening','Profit before tax × that rate, per the note'],['ri1','Expenses not deductible for tax purposes'],['ri2','Income not taxable'],['ri3','Capital allowances in excess of depreciation'],['ri4','Effect of small profits rate / marginal relief'],['ri5','Adjustments in respect of prior periods'],['ri6','Tax losses utilised / not recognised'],['ri7','Deferred tax not recognised'],['ri8','Effect of change in tax rates'],['ri9','Other'],['ri10','(another item: change this label)'],['reconTotal','Total per the reconciliation'],
+ ['h','Recompute current tax (optional, from the tax computation)'],['c_dep','Add: depreciation and amortisation'],['c_disallow','Add: expenses not deductible'],['c_addback','Add: other add-backs'],['c_ca','Less: capital allowances'],['c_nontax','Less: income not taxable'],['c_otherded','Less: other deductions'],['c_losses','Less: trading losses brought forward available'],['c_exdist','Exempt distributions from non-group companies'],
+ ['h','Deferred tax balance (optional)'],['d_nbv','Fixed assets: net book value qualifying for allowances'],['d_twdv','Fixed assets: tax written down value'],['d_other','Other timing differences (+ liability, − asset)'],['d_losses','Tax losses carried forward recognised'],['d_rate','Rate expected to apply (%)'],['d_opening','Deferred tax liability at the start of the year'],['d_closing','Deferred tax liability at the year end, per the note']];
+var DEFAULTS={assoc:0,tol:1,d_rate:25};
+$('#mkTax').addEventListener('click',async function(){$('#tprog').textContent='Creating the sheet…';$('#tprog').classList.remove('err');
+ try{await Excel.run(async function(ctx){
+  var ex=ctx.workbook.worksheets.getItemOrNullObject('FQ Tax inputs');await ctx.sync();
+  if(!ex.isNullObject){ex.activate();await ctx.sync();$('#tprog').textContent='The “FQ Tax inputs” sheet already exists: fill it in, then run the checks.';return}
+  var sh=ctx.workbook.worksheets.add('FQ Tax inputs'),rows=[['key','Tax note checker: inputs','Amount / value','Notes']];
+  TAXF.forEach(function(f){rows.push(f[0]==='h'?['',f[1],'','']:[f[0],f[1],DEFAULTS[f[0]]!=null?DEFAULTS[f[0]]:'',f[0]==='start'||f[0]==='end'?'Enter as a date':''])});
+  await writeRows(ctx,sh,0,rows);
+  sh.getRange('A:A').columnHidden=true;sh.getRange('B1:D1').format.font.bold=true;sh.getRange('B1').format.font.size=14;
+  rows.forEach(function(r,i){if(i&&!r[0]){var c=sh.getRangeByIndexes(i,1,1,3);c.format.font.bold=true;c.format.fill.color='#E8EEFB'}else if(i){sh.getRangeByIndexes(i,2,1,1).format.fill.color='#FFF9DB'}});
+  nf(sh.getRangeByIndexes(1,2,rows.length-1,1),rows.length-1,1,'#,##0.00;(#,##0.00)');
+  ['start','end'].forEach(function(k){var i=rows.findIndex(function(r){return r[0]===k});sh.getRangeByIndexes(i,2,1,1).numberFormat=[['dd/mm/yyyy']]});
+  sh.getRange('B:B').format.columnWidth=330;sh.getRange('C:C').format.columnWidth=120;sh.getRange('D:D').format.columnWidth=160;
+  sh.activate();await ctx.sync();$('#tprog').textContent='Done. Fill in the yellow cells, then run the checks. Labels of the reconciliation lines can be changed.'})}
+ catch(e){$('#tprog').textContent='Could not create the sheet: '+e.message;$('#tprog').classList.add('err')}});
+$('#runTax').addEventListener('click',async function(){$('#tprog').textContent='Checking…';$('#tprog').classList.remove('err');$('#tres').innerHTML='';
+ try{await Excel.run(async function(ctx){
+  var sh=ctx.workbook.worksheets.getItemOrNullObject('FQ Tax inputs');await ctx.sync();
+  if(sh.isNullObject){$('#tprog').textContent='Create the input sheet first.';return}
+  var u=sh.getUsedRange(true);u.load('values');await ctx.sync();
+  var V={},L={};u.values.forEach(function(r){if(r[0]){V[r[0]]=r[2];L[r[0]]=r[1]}});
+  var g=function(k){return typeof V[k]==='number'?V[k]:num(V[k])};
+  var I={start:serialToIso(V.start),end:serialToIso(V.end),assoc:g('assoc')||0,tol:g('tol'),pbt:g('pbt'),plTax:g('plTax'),curPeriod:g('curPeriod'),curPrior:g('curPrior'),curOther:g('curOther'),curTotal:g('curTotal'),defOrig:g('defOrig'),defRate:g('defRate'),defPrior:g('defPrior'),defTotal:g('defTotal'),noteTotal:g('noteTotal'),reconRate:g('reconRate'),reconOpening:g('reconOpening'),reconTotal:g('reconTotal'),
+   reconItems:Object.keys(V).filter(function(k){return /^ri\d+$/.test(k)&&g(k)!=null}).map(function(k){return{label:L[k],amount:g(k)}}),
+   comp:{dep:g('c_dep'),disallow:g('c_disallow'),addback:g('c_addback'),ca:g('c_ca'),nontax:g('c_nontax'),otherded:g('c_otherded'),losses:g('c_losses'),exdist:g('c_exdist')},
+   dt:{nbv:g('d_nbv'),twdv:g('d_twdv'),other:g('d_other'),losses:g('d_losses'),rate:g('d_rate'),opening:g('d_opening'),closing:g('d_closing')}};
+  if(I.reconRate!=null&&I.reconRate>0&&I.reconRate<1)I.reconRate*=100; // a cell formatted as %
+  if(I.dt.rate!=null&&I.dt.rate>0&&I.dt.rate<1)I.dt.rate*=100;
+  var OUT=FQTax.check(I),RES={ok:'Agrees',diff:'Difference',skip:'Check',info:'Info'};
+  var rows=[['Tax note checks','','','','','','',''],['Period',I.start+' to '+I.end,'','','','','',''],['Prepared',new Date().toLocaleString('en-GB')+' with FinQuant Labs Audit Tools for Excel (run on this computer)','','','','','',''],['','','','','','','',''],['Check','Figure 1','Amount 1','Figure 2','Amount 2','Difference','Result','Explanation']];
+  OUT.checks.forEach(function(k){var two=k.figs.length===2&&typeof k.figs[0][1]==='number'&&k.st!=='info';rows.push([k.what,k.figs[0]?k.figs[0][0]:'',k.figs[0]?k.figs[0][1]:'',k.figs[1]?k.figs[1][0]:'',k.figs[1]?k.figs[1][1]:'',two?Math.round(k.diff*100)/100:'',RES[k.st],k.why||''])});
+  var ctStart=-1;if(OUT.comp){rows.push(['','','','','','','',''],['Corporation tax recomputed','','','','','','',''],['Financial year','Days','Profit','Lower limit','Upper limit','Basis','Marginal relief','Tax']);ctStart=rows.length;
+   OUT.comp.ct.rows.forEach(function(r){rows.push(['FY'+r.fy+(r.assumed?' (rates assumed)':''),r.days,Math.round(r.profit*100)/100,Math.round(r.lower),Math.round(r.upper),r.band,Math.round(r.marginalRelief*100)/100,Math.round(r.tax*100)/100])});
+   rows.push(['Total','',Math.round(OUT.comp.ttp*100)/100,'','','Effective rate '+(OUT.comp.ct.rate*100).toFixed(2)+'%','',Math.round(OUT.comp.ct.tax*100)/100])}
+  var out=await freshSheet(ctx,'FQ Tax checks');rows=pad(rows);await writeRows(ctx,out,0,rows);
+  out.getRange('A1').format.font.bold=true;out.getRange('A1').format.font.size=14;out.getRange('A5:H5').format.font.bold=true;out.getRange('A5:H5').format.fill.color='#E8EEFB';
+  OUT.checks.forEach(function(k,i){var c=out.getRangeByIndexes(5+i,6,1,1);c.format.font.bold=true;c.format.font.color=k.st==='diff'?'#B3261E':k.st==='ok'?'#1E7A4F':'#9A5B00'});
+  nf(out.getRangeByIndexes(5,2,rows.length-5,1),rows.length-5,1,'#,##0.00;(#,##0.00)');nf(out.getRangeByIndexes(5,4,rows.length-5,2),rows.length-5,2,'#,##0.00;(#,##0.00)');
+  out.getRange('A:G').format.autofitColumns();out.getRange('H:H').format.columnWidth=420;out.activate();await ctx.sync();
+  var c={ok:0,diff:0,skip:0};OUT.checks.forEach(function(k){if(c[k.st]!=null)c[k.st]++});
+  $('#tprog').textContent=c.diff+' difference'+(c.diff===1?'':'s')+', '+c.ok+' agree. Full results on the “FQ Tax checks” sheet.';
+  $('#tres').innerHTML=OUT.checks.map(function(k){return '<div class="ck"><span class="pill p-'+k.st+'">'+RES[k.st]+'</span><b>'+esc(k.what)+'</b>'+(k.st==='diff'&&k.figs.length===2?'<small>Difference '+esc(FQJet.fmt(Math.round(k.diff*100)/100))+'</small>':'')+'</div>'}).join('')})}
+ catch(e){$('#tprog').textContent='Stopped: '+e.message;$('#tprog').classList.add('err')}});
+
+Office.onReady(function(info){if(info.host!==Office.HostType.Excel){document.body.insertAdjacentHTML('afterbegin','<p class="priv err">This add-in works in Excel.</p>')}});
+})();
+</script>
+</body></html>

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'">
+<title>Tax note checker: corporation tax recomputation and reconciliation (UK) | FinQuant Labs</title>
+<meta name="description" content="Check a UK tax note: recompute corporation tax with marginal relief, associated companies and periods straddling 1 April, check the rate, the tax reconciliation and the P&L tie, and agree deferred tax to the timing differences. Runs in your browser.">
+<style>
+:root{--bg:#eef1f0;--card:#fff;--ink:#12241f;--mut:#5d6d68;--line:#d6ddda;--eq:#0b6e5c;--warn:#9a5b00;--bad:#b3261e;--ok:#1e7a4f;--soft:#f6f8f7;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1614;--card:#16211e;--ink:#e6eeeb;--mut:#93a39d;--line:#2a3833;--eq:#3fc2a6;--warn:#e8a64a;--bad:#ff8a80;--ok:#5fd39b;--soft:#1b2926}}
+:root:root{--ok:#5fd39b}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:0 0 4px;font-weight:600}h2{font-size:16px;margin:0 0 10px;font-weight:600}h3{font-size:14.5px;margin:14px 0 6px;font-weight:600}
+.sub{color:var(--mut);margin:0 0 14px;max-width:78ch}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab,button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:6px;cursor:pointer;min-height:40px}
+a.tab{text-decoration:none;display:inline-flex;align-items:center}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--eq);outline-offset:1px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-bottom:14px}
+.card h2 .n{color:var(--mut);font-weight:500;font-size:13.5px;margin-left:8px}
+.priv{border:1px solid var(--ok);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:13.5px;color:var(--mut)}.priv b{color:var(--ink)}
+input,select{font:inherit;font-size:16px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.f{display:grid;gap:5px;font-size:13.5px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 16px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.note{color:var(--mut);font-size:13px;margin:10px 0 0}
+.rt{width:100%;border-collapse:collapse;font-size:14px}.rt td{padding:4px 4px;border-bottom:1px solid var(--line)}.rt td:last-child{width:170px}.rt input{font-size:14.5px;padding:6px 8px}
+.go{background:#2f6bff;color:#fff;border-color:transparent;font-weight:600}
+.run{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.sum div{border:1px solid var(--line);border-radius:8px;padding:10px 12px}.sum b{display:block;font-size:26px;line-height:1.1}.sum span{font-size:12.5px;color:var(--mut)}
+.sum .m b{color:var(--bad)}.sum .k b{color:var(--ok)}.sum .c b{color:var(--warn)}
+table.res{width:100%;border-collapse:collapse;font-size:14px}.res th{text-align:left;font-size:12.5px;color:var(--mut);padding:7px;border-bottom:1px solid var(--line)}.res td{padding:9px 7px;border-bottom:1px solid var(--line);vertical-align:top}
+.res td small{display:block;color:var(--mut);font-size:12.5px;margin-top:3px}
+.fig div{display:flex;justify-content:space-between;gap:12px;font-size:13.5px}.fig span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}.fig .d{font-weight:600;border-top:1px solid var(--line);margin-top:3px;padding-top:3px}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:600;font-size:12.5px;white-space:nowrap;border:1px solid currentColor}
+.p-ok{color:var(--ok)}.p-diff{color:var(--bad)}.p-skip{color:var(--warn)}.p-info{color:var(--mut)}
+.ct{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}.ct th,.ct td{padding:6px;border-bottom:1px solid var(--line);text-align:left}.ct th{font-size:12.5px;color:var(--mut)}.ct .num{text-align:right}
+details summary{cursor:pointer;font-weight:600;margin:4px 0}
+@media (max-width:640px){.sum{grid-template-columns:1fr 1fr 1fr}.res thead{display:none}.res tr{display:grid;padding:6px 0;border-bottom:1px solid var(--line)}.res td{border:0;padding:3px 0}}
+[hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="site.css">
+<script src="site.js" data-active="audit" defer></script>
+</head>
+<body><main>
+<nav class="tabs" aria-label="Audit Intelligence tools"><span class="grp">Audit Intelligence tools</span><a class="tab" href="disclosure.html">FRS 102 disclosure checklist</a><a class="tab" href="consistency.html">Accounts consistency checker</a><a class="tab" href="size.html">Size and audit exemption</a><a class="tab" href="related.html">Related party finder</a><a class="tab" href="journals.html">Journal entry tester</a><a class="tab" href="tax.html" aria-current="page">Tax note checker</a><a class="tab" href="addin.html">Excel add-in</a></nav>
+<h1>Tax note checker</h1>
+<p class="sub">Enter the figures from the tax note and it recomputes corporation tax, including marginal relief, associated companies and periods that straddle 1 April. It then checks the rate, the tax reconciliation, the tie to the profit and loss account, and deferred tax against the timing differences. Fill in only what you have: each check runs when its figures are there.</p>
+<p class="priv"><b>Nothing leaves your computer.</b> The figures are checked in your browser, and this page is blocked from sending data anywhere. Use + for a charge and − for a credit.</p>
+
+<div class="card">
+ <h2>1. Period and profit</h2>
+ <div class="grid">
+  <label class="f">Period start<input id="start" type="date"></label><label class="f">Period end<input id="end" type="date"></label>
+  <label class="f">Associated companies (other than this one)<input id="assoc" class="num" inputmode="numeric" value="0"></label>
+  <label class="f">Profit before tax (£)<input id="pbt" class="num" inputmode="decimal"></label>
+  <label class="f">Tax charge in the profit and loss account (£)<input id="plTax" class="num" inputmode="decimal"></label>
+  <label class="f">Rounding tolerance (£)<input id="tol" class="num" inputmode="decimal" value="1"></label>
+ </div>
+</div>
+
+<div class="card">
+ <h2>2. Analysis of the tax charge<span class="n">From the tax note</span></h2>
+ <div class="grid">
+  <label class="f">Current tax on profits for the period<input id="curPeriod" class="num" inputmode="decimal"></label>
+  <label class="f">Adjustments in respect of prior periods<input id="curPrior" class="num" inputmode="decimal"></label>
+  <label class="f">Other current tax (e.g. foreign tax)<input id="curOther" class="num" inputmode="decimal"></label>
+  <label class="f"><b>Total current tax</b><input id="curTotal" class="num" inputmode="decimal"></label>
+  <label class="f">Deferred tax: origination and reversal of timing differences<input id="defOrig" class="num" inputmode="decimal"></label>
+  <label class="f">Deferred tax: effect of changes in tax rates<input id="defRate" class="num" inputmode="decimal"></label>
+  <label class="f">Deferred tax: adjustments for prior periods<input id="defPrior" class="num" inputmode="decimal"></label>
+  <label class="f"><b>Total deferred tax</b><input id="defTotal" class="num" inputmode="decimal"></label>
+  <label class="f"><b>Total tax charge per the note</b><input id="noteTotal" class="num" inputmode="decimal"></label>
+ </div>
+</div>
+
+<div class="card">
+ <h2>3. Factors affecting the tax charge<span class="n">The reconciliation in the note</span></h2>
+ <div class="grid" style="margin-bottom:10px">
+  <label class="f">Rate stated (%), e.g. 25 or 23.52<input id="reconRate" class="num" inputmode="decimal"></label>
+  <label class="f">Profit before tax × that rate, per the note<input id="reconOpening" class="num" inputmode="decimal"></label>
+  <label class="f"><b>Total per the reconciliation</b><input id="reconTotal" class="num" inputmode="decimal"></label>
+ </div>
+ <table class="rt" id="items"></table>
+ <button type="button" id="addItem" style="margin-top:8px">Add a line</button>
+</div>
+
+<div class="card">
+ <details><summary>4. Recompute current tax (optional)</summary>
+ <p class="note" style="margin-top:4px">From the tax computation. Taxable profit = profit before tax + add-backs − deductions − losses used.</p>
+ <div class="grid" style="margin-top:8px">
+  <label class="f">Add: depreciation and amortisation<input id="c_dep" class="num" inputmode="decimal"></label>
+  <label class="f">Add: expenses not deductible<input id="c_disallow" class="num" inputmode="decimal"></label>
+  <label class="f">Add: other add-backs<input id="c_addback" class="num" inputmode="decimal"></label>
+  <label class="f">Less: capital allowances (incl. AIA, full expensing)<input id="c_ca" class="num" inputmode="decimal"></label>
+  <label class="f">Less: income not taxable<input id="c_nontax" class="num" inputmode="decimal"></label>
+  <label class="f">Less: other deductions<input id="c_otherded" class="num" inputmode="decimal"></label>
+  <label class="f">Less: trading losses brought forward available<input id="c_losses" class="num" inputmode="decimal"></label>
+  <label class="f">Exempt distributions received from non-group companies (for augmented profits)<input id="c_exdist" class="num" inputmode="decimal"></label>
+ </div></details>
+</div>
+
+<div class="card">
+ <details><summary>5. Deferred tax balance (optional)</summary>
+ <div class="grid" style="margin-top:8px">
+  <label class="f">Fixed assets: net book value qualifying for allowances<input id="d_nbv" class="num" inputmode="decimal"></label>
+  <label class="f">Fixed assets: tax written down value<input id="d_twdv" class="num" inputmode="decimal"></label>
+  <label class="f">Other timing differences (+ liability, − asset)<input id="d_other" class="num" inputmode="decimal"></label>
+  <label class="f">Tax losses carried forward recognised<input id="d_losses" class="num" inputmode="decimal"></label>
+  <label class="f">Rate expected to apply (%)<input id="d_rate" class="num" inputmode="decimal" value="25"></label>
+  <label class="f">Deferred tax liability at the start of the year<input id="d_opening" class="num" inputmode="decimal"></label>
+  <label class="f">Deferred tax liability at the year end, per the note<input id="d_closing" class="num" inputmode="decimal"></label>
+ </div></details>
+</div>
+
+<div class="card" id="res">
+ <h2>Results<span class="n" id="resn"></span></h2>
+ <div class="sum" id="sum"></div>
+ <table class="res"><thead><tr><th>Check</th><th>Figures</th><th>Result</th></tr></thead><tbody id="tb"></tbody></table>
+ <div id="cw" hidden><h3>Corporation tax recomputed</h3><table class="ct" id="ct"></table></div>
+ <div class="run"><button class="go" id="xl">Download workpaper (Excel)</button><button id="clr">Clear</button><button id="demo">Fill with an example</button><span id="dst" class="note" style="margin:0"></span></div>
+ <p class="note">Rates: small profits rate 19% and main rate 25% for financial years 2023 to 2026, with marginal relief between £50,000 and £250,000 using the 3/200 fraction; 19% for financial year 2022 and earlier (gov.uk, Corporation Tax rates and allowances). Limits are divided by one plus the number of associated companies and apportioned by days in each financial year. Later years are assumed unchanged and flagged. Doesn’t cover ring fence profits, close investment-holding companies, group relief or tax on chargeable gains. It supports your review: check the computation itself.</p>
+</div>
+</main>
+<script src="lib/tax.js"></script>
+<script src="lib/xlsx.full.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=v=>typeof v!=='number'?String(v):(v<0?'('+Math.abs(v).toLocaleString('en-GB',{maximumFractionDigits:2})+')':v.toLocaleString('en-GB',{maximumFractionDigits:2}));
+const LS='fq-tax.v1',IDS=['start','end','assoc','pbt','plTax','tol','curPeriod','curPrior','curOther','curTotal','defOrig','defRate','defPrior','defTotal','noteTotal','reconRate','reconOpening','reconTotal','c_dep','c_disallow','c_addback','c_ca','c_nontax','c_otherded','c_losses','c_exdist','d_nbv','d_twdv','d_other','d_losses','d_rate','d_opening','d_closing'];
+const DEF=['Expenses not deductible for tax purposes','Income not taxable','Capital allowances for the period in excess of depreciation','Effect of small profits rate / marginal relief','Adjustments in respect of prior periods','Tax losses utilised / not recognised','Deferred tax not recognised','Effect of change in tax rates','Other'];
+let ITEMS=DEF.map(l=>({label:l,amount:''}));
+const val=id=>{const s=String($('#'+id).value).trim().replace(/[£,\s]/g,'');if(s==='')return null;let neg=/^\(.*\)$/.test(s);const v=parseFloat(s.replace(/[()]/g,''));return Number.isFinite(v)?(neg?-v:v):null};
+function drawItems(){$('#items').innerHTML=ITEMS.map((it,i)=>`<tr><td><input data-i="${i}" data-k="label" value="${esc(it.label)}" aria-label="Reconciling item"></td><td><input class="num" data-i="${i}" data-k="amount" inputmode="decimal" value="${esc(it.amount)}" aria-label="Amount"></td></tr>`).join('')}
+$('#items').addEventListener('input',e=>{const t=e.target;if(t.dataset.i==null)return;ITEMS[+t.dataset.i][t.dataset.k]=t.value;save();calc()});
+$('#addItem').addEventListener('click',()=>{ITEMS.push({label:'',amount:''});drawItems();save()});
+function save(){try{const o={items:ITEMS};IDS.forEach(id=>o[id]=$('#'+id).value);localStorage.setItem(LS,JSON.stringify(o))}catch(e){}}
+function restore(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(!o)return;IDS.forEach(id=>{if(o[id]!=null)$('#'+id).value=o[id]});if(o.items)ITEMS=o.items}catch(e){}}
+const num=s=>{s=String(s??'').trim().replace(/[£,\s]/g,'');if(!s)return null;const neg=/^\(.*\)$/.test(s);const v=parseFloat(s.replace(/[()]/g,''));return Number.isFinite(v)?(neg?-v:v):null};
+function input(){return{start:$('#start').value,end:$('#end').value,assoc:val('assoc')||0,tol:val('tol'),pbt:val('pbt'),plTax:val('plTax'),curPeriod:val('curPeriod'),curPrior:val('curPrior'),curOther:val('curOther'),curTotal:val('curTotal'),defOrig:val('defOrig'),defRate:val('defRate'),defPrior:val('defPrior'),defTotal:val('defTotal'),noteTotal:val('noteTotal'),reconRate:val('reconRate'),reconOpening:val('reconOpening'),reconTotal:val('reconTotal'),
+ reconItems:ITEMS.filter(x=>num(x.amount)!=null).map(x=>({label:x.label,amount:num(x.amount)})),
+ comp:{dep:val('c_dep'),disallow:val('c_disallow'),addback:val('c_addback'),ca:val('c_ca'),nontax:val('c_nontax'),otherded:val('c_otherded'),losses:val('c_losses'),exdist:val('c_exdist')},
+ dt:{nbv:val('d_nbv'),twdv:val('d_twdv'),other:val('d_other'),losses:val('d_losses'),rate:val('d_rate'),opening:val('d_opening'),closing:val('d_closing')}}}
+let OUT=null;const RES={ok:'Agrees',diff:'Difference',skip:'Check',info:'Info'};
+function calc(){const I=input();OUT=FQTax.check(I);const C=OUT.checks,c={ok:0,diff:0,skip:0};C.forEach(k=>{if(c[k.st]!=null)c[k.st]++});
+ $('#resn').textContent=OUT.rates?`Main rate for the period ${(OUT.rates.main*100).toFixed(2)}%`:'';
+ $('#sum').innerHTML=`<div class="m"><b>${c.diff}</b><span>Differences</span></div><div class="c"><b>${c.skip}</b><span>To check</span></div><div class="k"><b>${c.ok}</b><span>Agree</span></div>`;
+ $('#tb').innerHTML=C.length?C.map(k=>{const two=k.figs.length===2&&typeof k.figs[0][1]==='number'&&k.st!=='info';
+  return `<tr><td><b>${esc(k.what)}</b>${k.why?`<small>${esc(k.why)}</small>`:''}</td><td class="fig">${k.figs.map(f=>`<div><span>${esc(f[0])}</span><span>${esc(fmt(f[1]))}</span></div>`).join('')}${two?`<div class="d"><span>Difference</span><span>${fmt(Math.round(k.diff*100)/100)}</span></div>`:''}</td><td><span class="pill p-${k.st}">${RES[k.st]}</span></td></tr>`}).join(''):`<tr><td colspan="3" class="note">Enter the period and the figures from the tax note.</td></tr>`;
+ const cp=OUT.comp;$('#cw').hidden=!cp;
+ if(cp)$('#ct').innerHTML=`<thead><tr><th>Financial year</th><th>Days</th><th class="num">Profit</th><th class="num">Lower limit</th><th class="num">Upper limit</th><th>Basis</th><th class="num">Marginal relief</th><th class="num">Tax</th></tr></thead><tbody>${cp.ct.rows.map(r=>`<tr><td>FY${r.fy}${r.assumed?' *':''}</td><td>${r.days}</td><td class="num">${fmt(Math.round(r.profit))}</td><td class="num">${r.upper?fmt(Math.round(r.lower)):'–'}</td><td class="num">${r.upper?fmt(Math.round(r.upper)):'–'}</td><td>${esc(r.band)}</td><td class="num">${r.marginalRelief?fmt(Math.round(r.marginalRelief*100)/100):'–'}</td><td class="num">${fmt(Math.round(r.tax*100)/100)}</td></tr>`).join('')}<tr><td colspan="2"><b>Total</b>${cp.lossesUsed?` <small>after losses used of ${fmt(Math.round(cp.lossesUsed))}</small>`:''}</td><td class="num"><b>${fmt(Math.round(cp.ttp))}</b></td><td colspan="4">Effective rate ${(cp.ct.rate*100).toFixed(2)}%${cp.ct.assumed?' · * rates assumed unchanged':''}</td><td class="num"><b>${fmt(Math.round(cp.ct.tax*100)/100)}</b></td></tr></tbody>`}
+document.addEventListener('input',e=>{if(IDS.includes(e.target.id)){save();calc()}});
+$('#clr').addEventListener('click',()=>{localStorage.removeItem(LS);IDS.forEach(id=>$('#'+id).value={assoc:'0',tol:'1',d_rate:'25'}[id]||'');ITEMS=DEF.map(l=>({label:l,amount:''}));drawItems();calc()});
+$('#demo').addEventListener('click',()=>{const v={start:'2026-01-01',end:'2026-12-31',assoc:'0',pbt:'200,000',plTax:'47,000',curPeriod:'45,500',curPrior:'500',curTotal:'46,000',defOrig:'1,000',defTotal:'1,000',noteTotal:'47,000',reconRate:'25',reconOpening:'50,000',reconTotal:'47,000',c_dep:'20,000',c_disallow:'2,000',c_ca:'30,000',d_nbv:'100,000',d_twdv:'80,000',d_rate:'25',d_opening:'4,000',d_closing:'5,000'};
+ IDS.forEach(id=>$('#'+id).value=v[id]??({tol:'1'}[id]||''));ITEMS=DEF.map(l=>({label:l,amount:''}));ITEMS[0].amount='500';ITEMS[2].amount='-2,500';ITEMS[3].amount='-870';ITEMS[4].amount='500';ITEMS[8].amount='-630';
+ document.querySelectorAll('details').forEach(d=>d.open=true);drawItems();save();calc()});
+$('#xl').addEventListener('click',()=>{if(!OUT){return}const wb=XLSX.utils.book_new(),I=input();
+ const a=[['Tax note check'],['Period',`${I.start} to ${I.end}`],['Prepared',new Date().toLocaleString('en-GB')+' with the FinQuant Labs tax note checker (run in the browser)'],[],['Check','Figure 1','Amount 1','Figure 2','Amount 2','Difference','Result','Explanation'],...OUT.checks.map(k=>[k.what,k.figs[0]?k.figs[0][0]:'',k.figs[0]?k.figs[0][1]:'',k.figs[1]?k.figs[1][0]:'',k.figs[1]?k.figs[1][1]:'',k.figs.length===2&&typeof k.figs[0][1]==='number'&&k.st!=='info'?Math.round(k.diff*100)/100:'',RES[k.st],k.why||''])];
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),'Checks');
+ if(OUT.comp)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Financial year','From','To','Days','Profit','Augmented profit','Lower limit','Upper limit','Basis','Marginal relief','Tax'],...OUT.comp.ct.rows.map(r=>['FY'+r.fy,r.from,r.to,r.days,Math.round(r.profit*100)/100,Math.round(r.augmented*100)/100,Math.round(r.lower),Math.round(r.upper),r.band,Math.round(r.marginalRelief*100)/100,Math.round(r.tax*100)/100]),[],['Taxable total profits',Math.round(OUT.comp.ttp*100)/100],['Losses used',OUT.comp.lossesUsed],['Corporation tax',Math.round(OUT.comp.ct.tax*100)/100],['Effective rate',Math.round(OUT.comp.ct.rate*10000)/100+'%']]),'CT recomputation');
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Field','Value'],...IDS.map(id=>[$('#'+id).closest('label')?$('#'+id).closest('label').childNodes[0].textContent.trim():id,$('#'+id).value]),[],['Reconciling item','Amount'],...ITEMS.map(x=>[x.label,x.amount])]),'Inputs');
+ XLSX.writeFile(wb,'Tax note check.xlsx');$('#dst').textContent='Downloaded. Nothing was sent anywhere.'});
+restore();drawItems();calc();
+}
+</script>
+</body></html>
