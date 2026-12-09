@@ -64,10 +64,12 @@ td b{font-weight:600}td small{display:block;color:var(--mut);font-size:12.5px;ma
 <body><main>
 <nav class="tabs" aria-label="Audit Intelligence tools"><span class="grp">Audit Intelligence tools</span><a class="tab" href="disclosure.html">FRS 102 disclosure checklist</a><a class="tab" href="consistency.html">Accounts consistency checker</a><a class="tab" href="size.html">Size and audit exemption</a><a class="tab" href="related.html" aria-current="page">Related party finder</a><a class="tab" href="journals.html">Journal entry tester</a><a class="tab" href="tax.html">Tax note checker</a><a class="tab" href="addin.html">Excel add-in</a></nav>
 <h1>Related party finder</h1>
-<p class="sub">Pulls the company’s directors, people with significant control, parent company and its directors, and the directors’ other companies from Companies House. It then matches them against the ledger and checks each one against the related party note. The matching is ordinary code (no AI). The ledger and the note stay in your browser.</p>
+<p class="sub">Pulls the company’s directors, people with significant control, parent company and its directors, and the directors’ other companies from Companies House (UK), or a federal corporation’s current directors from Corporations Canada. It then matches them against the ledger and checks each one against the related party note. The matching is ordinary code (no AI). The ledger and the note stay in your browser.</p>
 
 <div class="card">
- <h2>1. Find the company<span class="n">Live Companies House data</span></h2>
+ <h2>1. Find the company<span class="n" id="srcn">Live Companies House data</span></h2>
+ <div class="srch" style="margin-bottom:8px"><span class="seg" role="group" aria-label="Country"><button type="button" class="tab" data-ctry="UK" aria-pressed="true">United Kingdom</button> <button type="button" class="tab" data-ctry="CA" aria-pressed="false">Canada (federal)</button></span></div>
+ <p class="note" id="canote" hidden style="margin:0 0 8px">Enter the 7-digit federal corporation number or the 9-digit business number. To find it by name, use the <a href="https://ised-isde.canada.ca/site/corporations-canada/en" target="_blank" rel="noopener">Corporations Canada search</a>. Provincially registered companies (e.g. Ontario or BC) aren’t covered. Canada’s API gives current directors only, so this checks them against the ledger and the note.</p>
  <div class="srch"><input id="q" placeholder="Company name or number, e.g. 01234567" autocomplete="off" aria-label="Company name or number"><button class="go" id="find">Search</button></div>
  <div class="hits" id="hits"></div>
  <p id="st1" class="st"></p>
@@ -107,13 +109,19 @@ td b{font-weight:600}td small{display:block;color:var(--mut);font-size:12.5px;ma
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let DATA=null,LEDGER=[],NOTE='',PARTIES=[],REV={},filt='all',HITS=[];
-const ERR={sign_in_required:'Please sign in to look up companies.',daily_limit:'Daily limit reached. Try again tomorrow.',ch_daily_limit:'You have used today’s Companies House lookups. Try again tomorrow.',ch_site_limit:'The site has reached its Companies House limit for today. Try again tomorrow.',ch_not_configured:'The Companies House connection is not switched on yet on this site.',ch_busy:'Companies House is busy. Wait a minute and try again.',ch_failed:'Companies House did not respond. Try again.',not_found:'Company not found.',bad_query:'Type at least two characters.'};
+const ERR={ca_not_configured:'The Corporations Canada connection is not switched on yet on this site.',ca_key:'The Corporations Canada API key was refused. Check it in the site settings.',bad_number:'Enter a 7-digit corporation number or a 9-digit business number.',sign_in_required:'Please sign in to look up companies.',daily_limit:'Daily limit reached. Try again tomorrow.',ch_daily_limit:'You have used today’s Companies House lookups. Try again tomorrow.',ch_site_limit:'The site has reached its Companies House limit for today. Try again tomorrow.',ch_not_configured:'The Companies House connection is not switched on yet on this site.',ch_busy:'Companies House is busy. Wait a minute and try again.',ch_failed:'Companies House did not respond. Try again.',not_found:'Company not found.',bad_query:'Type at least two characters.'};
 async function api(body){const r=await fetch('/api/companies',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(ERR[j.error]||('error '+r.status));return j}
 const dt=d=>d?new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
 const title=s=>String(s||'').toLowerCase().replace(/(^|[\s\-'(])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
 
 // ---------- step 1: Companies House
-async function search(){const q=$('#q').value.trim();if(q.length<2)return;$('#st1').textContent='Searching Companies House…';$('#hits').innerHTML='';
+let CTRY='UK';
+document.querySelectorAll('[data-ctry]').forEach(b=>b.addEventListener('click',()=>{CTRY=b.dataset.ctry;document.querySelectorAll('[data-ctry]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#canote').hidden=CTRY!=='CA';$('#srcn').textContent=CTRY==='CA'?'Live Corporations Canada data':'Live Companies House data';$('#q').placeholder=CTRY==='CA'?'Corporation number (e.g. 1234567) or business number':'Company name or number, e.g. 01234567';$('#find').textContent=CTRY==='CA'?'Look up':'Search';$('#hits').innerHTML='';$('#st1').textContent=''}));
+async function caFind(){const q=$('#q').value.trim();$('#st1').textContent='Getting the corporation and its directors from Corporations Canada…';
+ try{DATA=await api({action:'ca_lookup',number:q});REV={};const c=DATA.company;$('#per').hidden=true;$('#ps').value='';$('#pe').value='';
+  $('#co').hidden=false;$('#co').innerHTML=`<div class="co"><b>${esc(c.name)}</b><small>Corporation ${esc(c.number)}${c.businessNumber?' · BN '+esc(c.businessNumber):''} · ${esc(c.status)} · ${esc(c.type)}${c.lastMadeUpTo?' · latest annual return '+esc(c.lastMadeUpTo):''}</small><small>${DATA.officers.length} current director${DATA.officers.length===1?'':'s'} · Corporations Canada data at ${new Date(DATA.fetched).toLocaleString('en-GB')}</small><small>${esc(DATA.limits)}</small></div>`;
+  $('#st1').textContent='';build()}catch(err){$('#st1').textContent=err.message}}
+async function search(){if(CTRY==='CA')return caFind();const q=$('#q').value.trim();if(q.length<2)return;$('#st1').textContent='Searching Companies House…';$('#hits').innerHTML='';
  try{const j=await api({action:'search',q});HITS=j.items;$('#st1').textContent=HITS.length?'Choose the company:':'No companies found.';
   $('#hits').innerHTML=HITS.map((h,i)=>`<button type="button" data-i="${i}"><b>${esc(h.name)}</b><small>${esc(h.number)} · ${esc(h.status)}${h.created?' · incorporated '+dt(h.created):''}${h.address?' · '+esc(h.address):''}</small></button>`).join('')}
  catch(e){$('#st1').textContent=e.message}}
@@ -182,8 +190,9 @@ function build(){if(!DATA){draw();return}
  const pkey=n=>{const P=person(n);return'p:'+P.sur+':'+(P.fore[0]||'')};
  for(const o of DATA.officers){if(!overlaps(o.from,o.to,ps,pe))continue;const role=title(o.role.replace(/-/g,' '));
   const when=`appointed ${dt(o.from)||'?'}${o.to?', resigned '+dt(o.to):''}`;
-  if(o.corporate)add('c:'+ncomp(o.name),{name:title(o.name),kind:'company',cat:'officer'},`${role} of the company (${when})`);
-  else add(pkey(o.name),{name:person(o.name).display,kind:'person',cat:'officer'},`${role} of the company (${when})`);
+  const whenTxt=DATA.country==='CA'?`current director${o.city?', '+o.city:''}`:`${role} of the company (${when})`;
+  if(o.corporate)add('c:'+ncomp(o.name),{name:title(o.name),kind:'company',cat:'officer'},whenTxt);
+  else add(pkey(o.name),{name:person(o.name).display,kind:'person',cat:'officer'},DATA.country==='CA'?'Director of the corporation ('+whenTxt+')':whenTxt);
   for(const a of o.appointments){if(!overlaps(a.from,a.to,ps,pe))continue;
    add('c:'+a.number,{name:a.name,kind:'company',cat:'common',number:a.number,status:a.status},`${person(o.name).display} is or was ${title(a.role.replace(/-/g,' ')).toLowerCase()} (${dt(a.from)||'?'}${a.to?' to '+dt(a.to):''}): director in common, check control or influence`)}}
  for(const p of DATA.pscs){if(!overlaps(p.from,p.to,ps,pe))continue;const ctl=p.control.map(c=>c.replace(/-/g,' ').replace(/ownership of shares (\d+) to (\d+) percent/,'owns $1–$2% of shares').replace(/voting rights (\d+) to (\d+) percent/,'$1–$2% of votes')).slice(0,2).join('; ');
@@ -226,7 +235,7 @@ $('#sum').addEventListener('click',e=>{const b=e.target.closest('button[data-f]'
 $('#flt').addEventListener('input',draw);
 $('#tb').addEventListener('change',e=>{const t=e.target,id=t.dataset.id;if(!id)return;(REV[id]=REV[id]||{})[t.dataset.k]=t.value});
 function csv(){const c=v=>`"${String(v??'').replace(/"/g,'""')}"`,D=DATA.company;
- const head=[['Company',D.name],['Number',D.number],['Period',`${$('#ps').value} to ${$('#pe').value}`],['Companies House data at',new Date(DATA.fetched).toLocaleString('en-GB')],['Ledger names checked',LEDGER.length],['Related party note added',NOTE.trim()?'Yes':'No'],['Prepared',new Date().toLocaleDateString('en-GB')+' (FinQuant Labs related party finder; reviewer conclusions below)'],[]];
+ const head=[['Company',D.name],['Register',DATA.country==='CA'?'Corporations Canada (federal); current directors only':'Companies House'],['Number',D.number],['Period',`${$('#ps').value} to ${$('#pe').value}`],['Companies House data at',new Date(DATA.fetched).toLocaleString('en-GB')],['Ledger names checked',LEDGER.length],['Related party note added',NOTE.trim()?'Yes':'No'],['Prepared',new Date().toLocaleDateString('en-GB')+' (FinQuant Labs related party finder; reviewer conclusions below)'],[]];
  const cols=['Party','Company number','Category','Relationship (Companies House)','Ledger matches','Ledger total','In the note','Result','Explanation','Reviewer conclusion','Reviewer note'];
  const lines=PARTIES.map(p=>{const rv=REV[p.id]||{};return[p.name,p.number||'',CAT[p.cat],p.why.join(' | '),p.hits.map(h=>h.name+(h.amt!=null?' '+h.amt:'')+(h.m===1?' (possible)':'')).join(' | '),p.hits.length?p.tot:'',p.note===null?'':p.note,RES[p.st],p.msg,rv.c?CONC[rv.c]:'',rv.n||'']});
  return '﻿'+[...head.map(r=>r.map(c).join(',')),cols.map(c).join(','),...lines.map(r=>r.map(c).join(','))].join('\r\n')}

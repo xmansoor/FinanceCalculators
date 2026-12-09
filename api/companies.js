@@ -11,6 +11,8 @@
 //
 // Environment variables needed in Vercel:
 //   COMPANIES_HOUSE_API_KEY  a free REST API key from developer.company-information.service.gov.uk
+//   CANADA_CORP_API_KEY      optional: a free key for the Federal Corporation API from the Government of Canada API Store
+//                            (api.ised-isde.canada.ca); enables { action: 'ca_lookup', number } for federal corporations
 //   CH_DAILY_LIMIT           optional: lookups per signed-in user per day (default 30)
 //   CH_SITE_DAILY_LIMIT      optional: lookups across the whole site per day (default 400)
 // Also uses the sign-in gate (GATE_SECRET, DATABASE_URL).
@@ -57,13 +59,64 @@ async function officersOf(number, withAppointments) {
   }));
 }
 
+
+// ---------- Canada: Corporations Canada Federal Corporation API (federal corporations only)
+// Base https://apigateway-passerelledapi.ised-isde.canada.ca/corporations/api, header "user-key".
+// v1 /corporations/{id or bn9}.json gives name and status; v2 /corporations/{number}/directors gives current directors.
+// No name search, no individuals with significant control, no other appointments in this API.
+const CA_BASE = 'https://apigateway-passerelledapi.ised-isde.canada.ca/corporations/api';
+async function ca(path) {
+  const r = await fetch(CA_BASE + path, { headers: { 'user-key': process.env.CANADA_CORP_API_KEY, Accept: 'application/json', 'Accept-Language': 'en' } });
+  if (r.status === 404) return null;
+  if (r.status === 429) { const e = new Error('ca'); e.code = 'ch_busy'; throw e; }
+  if (!r.ok) { const e = new Error('ca ' + r.status); e.code = r.status === 401 || r.status === 403 ? 'ca_key' : 'ch_failed'; throw e; }
+  return r.json();
+}
+async function caLookup(raw) {
+  const id = String(raw || '').replace(/[\s-]/g, '');
+  if (!/^\d{7,9}$/.test(id)) { const e = new Error('ca'); e.code = 'bad_number'; throw e; }
+  const corp = await ca(`/v1/corporations/${id}.json?lang=eng`);
+  const rec = Array.isArray(corp) ? corp.find((x) => x && typeof x === 'object' && x.corporationId) : null;
+  if (!rec) return null;
+  const names = (rec.corporationNames || []).map((n) => n.CorporationName || n).filter(Boolean);
+  const cur = names.find((n) => n.current === true || n.current === 'true') || names[0] || {};
+  const number = s(rec.corporationId, 12);
+  let dirs = [];
+  try {
+    const d = await ca(`/v2/corporations/${number}/directors`);
+    dirs = (d && ((d._embedded && d._embedded.directors) || d.content)) || [];
+  } catch (e) { if (e.code === 'ch_busy' || e.code === 'ca_key') throw e; }
+  const officers = dirs.slice(0, 60).map((x) => ({
+    name: s([x.lastName, [x.firstName, x.middleName].filter(Boolean).join(' ')].filter(Boolean).join(', '), 160),
+    role: 'director', from: '', to: '', corporate: false, dob: '', appointments: [],
+    city: s(x.serviceAddress && [x.serviceAddress.city, x.serviceAddress.subdivisionCode].filter(Boolean).join(', '), 80)
+  }));
+  const ar = (rec.annualReturns || []).map((a) => a.annualReturn || a).filter(Boolean).sort((a, b) => String(b.yearOfFiling).localeCompare(String(a.yearOfFiling)))[0];
+  return {
+    country: 'CA',
+    company: { number, name: s(cur.name || ''), status: s(rec.status, 30), type: s(rec.act, 80), created: '', lastMadeUpTo: ar ? s(ar.annualMeetingdate || ar.yearOfFiling, 10) : '', nextStart: '', nextEnd: '', lastStart: '', lastEnd: '',
+      businessNumber: s(rec.businessNumbers && (rec.businessNumbers.businessNumber || (rec.businessNumbers[0] && rec.businessNumbers[0].businessNumber)), 15) },
+    officers, pscs: [], parents: [], fetched: new Date().toISOString(), limits: 'Current directors only: Corporations Canada does not publish appointment dates, other directorships or individuals with significant control through this API.'
+  };
+}
+
 async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
-  if (!process.env.COMPANIES_HOUSE_API_KEY) return res.status(503).json({ error: 'ch_not_configured' });
   try {
+    const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+    if (b.action === 'ca_lookup') {
+      if (!process.env.CANADA_CORP_API_KEY) return res.status(503).json({ error: 'ca_not_configured' });
+      const user = await requireUser(req, res);
+      if (!user) return;
+      const limit = parseInt(process.env.CH_DAILY_LIMIT, 10) || 30;
+      if (!(await hit('ch:' + user.uid, limit))) return res.status(429).json({ error: 'ch_daily_limit' });
+      const out = await caLookup(b.number);
+      if (!out) return res.status(404).json({ error: 'not_found' });
+      return res.status(200).json(out);
+    }
+    if (!process.env.COMPANIES_HOUSE_API_KEY) return res.status(503).json({ error: 'ch_not_configured' });
     const user = await requireUser(req, res);
     if (!user) return;
-    const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
 
     if (b.action === 'search') {
       const q = s(b.q, 100).trim();
