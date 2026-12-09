@@ -2,12 +2,12 @@
 <html lang="en-GB"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'">
-<title>Tax note checker: corporation tax recomputation and reconciliation (UK) | FinQuant Labs</title>
+<title>Tax note checker: corporation tax recomputation and reconciliation (UK, US, Canada, Australia) | FinQuant Labs</title>
 <meta name="description" content="Check a UK tax note: recompute corporation tax with marginal relief, associated companies and periods straddling 1 April, check the rate, the tax reconciliation and the P&L tie, and agree deferred tax to the timing differences. Runs in your browser.">
 <link rel="canonical" href="https://finquantlabs.live/tax.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="FinQuant Labs">
-<meta property="og:title" content="Tax note checker: corporation tax recomputation and reconciliation (UK) | FinQuant Labs">
+<meta property="og:title" content="Tax note checker: corporation tax recomputation and reconciliation (UK, US, Canada, Australia) | FinQuant Labs">
 <meta property="og:description" content="Check a UK tax note: recompute corporation tax with marginal relief, associated companies and periods straddling 1 April, check the rate, the tax reconciliation and the P&amp;L tie, and agree deferred tax to the timing differences. Runs in your browser.">
 <meta property="og:url" content="https://finquantlabs.live/tax.html">
 <meta name="twitter:card" content="summary">
@@ -55,17 +55,26 @@ details summary{cursor:pointer;font-weight:600;margin:4px 0}
 <body><main>
 <nav class="tabs" aria-label="Audit Intelligence tools"><span class="grp">Audit Intelligence tools</span><a class="tab" href="disclosure.html">FRS 102 disclosure checklist</a><a class="tab" href="consistency.html">Accounts consistency checker</a><a class="tab" href="size.html">Size and audit exemption</a><a class="tab" href="related.html">Related party finder</a><a class="tab" href="journals.html">Journal entry tester</a><a class="tab" href="tax.html" aria-current="page">Tax note checker</a><a class="tab" href="addin.html">Excel add-in</a></nav>
 <h1>Tax note checker</h1>
-<p class="sub">Enter the figures from the tax note and it recomputes corporation tax, including marginal relief, associated companies and periods that straddle 1 April. It then checks the rate, the tax reconciliation, the tie to the profit and loss account, and deferred tax against the timing differences. Fill in only what you have: each check runs when its figures are there.</p>
+<p class="sub">Enter the figures from the tax note and it recomputes the tax charge for the UK (marginal relief, associated companies, periods that straddle 1 April), the US (federal plus state), Canada (federal plus provincial, with the small business deduction) or Australia (30% or the 25% base rate entity rate). It then checks the rate, the tax reconciliation, the tie to the profit and loss account, and deferred tax against the timing differences. Fill in only what you have: each check runs when its figures are there.</p>
 <p class="priv"><b>Nothing leaves your computer.</b> The figures are checked in your browser, and this page is blocked from sending data anywhere. Use + for a charge and − for a credit.</p>
 
 <div class="card">
  <h2>1. Period and profit</h2>
  <div class="grid">
+  <label class="f">Country<select id="country"><option value="UK">United Kingdom</option><option value="US">United States</option><option value="CA">Canada</option><option value="AU">Australia</option></select></label>
   <label class="f">Period start<input id="start" type="date"></label><label class="f">Period end<input id="end" type="date"></label>
-  <label class="f">Associated companies (other than this one)<input id="assoc" class="num" inputmode="numeric" value="0"></label>
-  <label class="f">Profit before tax (£)<input id="pbt" class="num" inputmode="decimal"></label>
-  <label class="f">Tax charge in the profit and loss account (£)<input id="plTax" class="num" inputmode="decimal"></label>
-  <label class="f">Rounding tolerance (£)<input id="tol" class="num" inputmode="decimal" value="1"></label>
+  <label class="f c-UK">Associated companies (other than this one)<input id="assoc" class="num" inputmode="numeric" value="0"></label>
+  <label class="f c-US" hidden>Blended state and local tax rate (%)<input id="i_stateRate" class="num" inputmode="decimal" placeholder="e.g. 6"></label>
+  <label class="f c-CA" hidden>Canadian-controlled private corporation?<select id="i_ccpc"><option value="1">Yes: small business deduction</option><option value="0">No</option></select></label>
+  <label class="f c-CA" hidden>Federal business limit (C$, after sharing and grind)<input id="i_fedLimit" class="num" inputmode="decimal" value="500,000"></label>
+  <label class="f c-CA" hidden>Provincial lower rate (%)<input id="i_provLow" class="num" inputmode="decimal" placeholder="e.g. 3.2 Ontario"></label>
+  <label class="f c-CA" hidden>Provincial higher rate (%)<input id="i_provHigh" class="num" inputmode="decimal" placeholder="e.g. 11.5 Ontario"></label>
+  <label class="f c-CA" hidden>Provincial business limit (C$, if different)<input id="i_provLimit" class="num" inputmode="decimal"></label>
+  <label class="f c-AU" hidden>Aggregated turnover (A$)<input id="i_turnover" class="num" inputmode="decimal"></label>
+  <label class="f c-AU" hidden>Base rate entity passive income (% of assessable income)<input id="i_passive" class="num" inputmode="decimal" placeholder="e.g. 5"></label>
+  <label class="f">Profit before tax (<span class="cur">£</span>)<input id="pbt" class="num" inputmode="decimal"></label>
+  <label class="f">Tax charge in the profit and loss account (<span class="cur">£</span>)<input id="plTax" class="num" inputmode="decimal"></label>
+  <label class="f">Rounding tolerance (<span class="cur">£</span>)<input id="tol" class="num" inputmode="decimal" value="1"></label>
  </div>
 </div>
 
@@ -106,7 +115,7 @@ details summary{cursor:pointer;font-weight:600;margin:4px 0}
   <label class="f">Less: income not taxable<input id="c_nontax" class="num" inputmode="decimal"></label>
   <label class="f">Less: other deductions<input id="c_otherded" class="num" inputmode="decimal"></label>
   <label class="f">Less: trading losses brought forward available<input id="c_losses" class="num" inputmode="decimal"></label>
-  <label class="f">Exempt distributions received from non-group companies (for augmented profits)<input id="c_exdist" class="num" inputmode="decimal"></label>
+  <label class="f c-UK">Exempt distributions received from non-group companies (for augmented profits)<input id="c_exdist" class="num" inputmode="decimal"></label>
  </div></details>
 </div>
 
@@ -127,9 +136,9 @@ details summary{cursor:pointer;font-weight:600;margin:4px 0}
  <h2>Results<span class="n" id="resn"></span></h2>
  <div class="sum" id="sum"></div>
  <table class="res"><thead><tr><th>Check</th><th>Figures</th><th>Result</th></tr></thead><tbody id="tb"></tbody></table>
- <div id="cw" hidden><h3>Corporation tax recomputed</h3><table class="ct" id="ct"></table></div>
+ <div id="cw" hidden><h3>Tax recomputed</h3><table class="ct" id="ct"></table></div>
  <div class="run"><button class="go" id="xl">Download workpaper (Excel)</button><button id="clr">Clear</button><button id="demo">Fill with an example</button><span id="dst" class="note" style="margin:0"></span></div>
- <p class="note">Rates: small profits rate 19% and main rate 25% for financial years 2023 to 2026, with marginal relief between £50,000 and £250,000 using the 3/200 fraction; 19% for financial year 2022 and earlier (gov.uk, Corporation Tax rates and allowances). Limits are divided by one plus the number of associated companies and apportioned by days in each financial year. Later years are assumed unchanged and flagged. Doesn’t cover ring fence profits, close investment-holding companies, group relief or tax on chargeable gains. It supports your review: check the computation itself.</p>
+ <p class="note">Other countries: US federal 21% with the state rate you enter (state tax deductible for federal); Canada federal 15%, or 9% on a Canadian-controlled private corporation’s active business income up to the business limit, plus the provincial rates you enter; Australia 30%, or 25% for a base rate entity (aggregated turnover under A$50 million and no more than 80% passive income). Checked December 2026. Doesn’t cover US minimum taxes, Canadian investment income or Australian franking. UK rates: small profits rate 19% and main rate 25% for financial years 2023 to 2026, with marginal relief between £50,000 and £250,000 using the 3/200 fraction; 19% for financial year 2022 and earlier (gov.uk, Corporation Tax rates and allowances). Limits are divided by one plus the number of associated companies and apportioned by days in each financial year. Later years are assumed unchanged and flagged. Doesn’t cover ring fence profits, close investment-holding companies, group relief or tax on chargeable gains. It supports your review: check the computation itself.</p>
 </div>
 </main>
 <script src="lib/tax.js"></script>
@@ -139,7 +148,7 @@ details summary{cursor:pointer;font-weight:600;margin:4px 0}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=v=>typeof v!=='number'?String(v):(v<0?'('+Math.abs(v).toLocaleString('en-GB',{maximumFractionDigits:2})+')':v.toLocaleString('en-GB',{maximumFractionDigits:2}));
-const LS='fq-tax.v1',IDS=['start','end','assoc','pbt','plTax','tol','curPeriod','curPrior','curOther','curTotal','defOrig','defRate','defPrior','defTotal','noteTotal','reconRate','reconOpening','reconTotal','c_dep','c_disallow','c_addback','c_ca','c_nontax','c_otherded','c_losses','c_exdist','d_nbv','d_twdv','d_other','d_losses','d_rate','d_opening','d_closing'];
+const LS='fq-tax.v1',IDS=['country','i_stateRate','i_ccpc','i_fedLimit','i_provLow','i_provHigh','i_provLimit','i_turnover','i_passive','start','end','assoc','pbt','plTax','tol','curPeriod','curPrior','curOther','curTotal','defOrig','defRate','defPrior','defTotal','noteTotal','reconRate','reconOpening','reconTotal','c_dep','c_disallow','c_addback','c_ca','c_nontax','c_otherded','c_losses','c_exdist','d_nbv','d_twdv','d_other','d_losses','d_rate','d_opening','d_closing'];
 const DEF=['Expenses not deductible for tax purposes','Income not taxable','Capital allowances for the period in excess of depreciation','Effect of small profits rate / marginal relief','Adjustments in respect of prior periods','Tax losses utilised / not recognised','Deferred tax not recognised','Effect of change in tax rates','Other'];
 let ITEMS=DEF.map(l=>({label:l,amount:''}));
 const val=id=>{const s=String($('#'+id).value).trim().replace(/[£,\s]/g,'');if(s==='')return null;let neg=/^\(.*\)$/.test(s);const v=parseFloat(s.replace(/[()]/g,''));return Number.isFinite(v)?(neg?-v:v):null};
@@ -149,22 +158,25 @@ $('#addItem').addEventListener('click',()=>{ITEMS.push({label:'',amount:''});dra
 function save(){try{const o={items:ITEMS};IDS.forEach(id=>o[id]=$('#'+id).value);localStorage.setItem(LS,JSON.stringify(o))}catch(e){}}
 function restore(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(!o)return;IDS.forEach(id=>{if(o[id]!=null)$('#'+id).value=o[id]});if(o.items)ITEMS=o.items}catch(e){}}
 const num=s=>{s=String(s??'').trim().replace(/[£,\s]/g,'');if(!s)return null;const neg=/^\(.*\)$/.test(s);const v=parseFloat(s.replace(/[()]/g,''));return Number.isFinite(v)?(neg?-v:v):null};
-function input(){return{start:$('#start').value,end:$('#end').value,assoc:val('assoc')||0,tol:val('tol'),pbt:val('pbt'),plTax:val('plTax'),curPeriod:val('curPeriod'),curPrior:val('curPrior'),curOther:val('curOther'),curTotal:val('curTotal'),defOrig:val('defOrig'),defRate:val('defRate'),defPrior:val('defPrior'),defTotal:val('defTotal'),noteTotal:val('noteTotal'),reconRate:val('reconRate'),reconOpening:val('reconOpening'),reconTotal:val('reconTotal'),
+function input(){const ct=$('#country').value;return{country:ct,intl:{stateRate:val('i_stateRate'),ccpc:$('#i_ccpc').value==='1',fedLimit:val('i_fedLimit'),provLow:val('i_provLow'),provHigh:val('i_provHigh'),provLimit:val('i_provLimit'),turnover:val('i_turnover'),passive:val('i_passive')},start:$('#start').value,end:$('#end').value,assoc:val('assoc')||0,tol:val('tol'),pbt:val('pbt'),plTax:val('plTax'),curPeriod:val('curPeriod'),curPrior:val('curPrior'),curOther:val('curOther'),curTotal:val('curTotal'),defOrig:val('defOrig'),defRate:val('defRate'),defPrior:val('defPrior'),defTotal:val('defTotal'),noteTotal:val('noteTotal'),reconRate:val('reconRate'),reconOpening:val('reconOpening'),reconTotal:val('reconTotal'),
  reconItems:ITEMS.filter(x=>num(x.amount)!=null).map(x=>({label:x.label,amount:num(x.amount)})),
  comp:{dep:val('c_dep'),disallow:val('c_disallow'),addback:val('c_addback'),ca:val('c_ca'),nontax:val('c_nontax'),otherded:val('c_otherded'),losses:val('c_losses'),exdist:val('c_exdist')},
  dt:{nbv:val('d_nbv'),twdv:val('d_twdv'),other:val('d_other'),losses:val('d_losses'),rate:val('d_rate'),opening:val('d_opening'),closing:val('d_closing')}}}
 let OUT=null;const RES={ok:'Agrees',diff:'Difference',skip:'Check',info:'Info'};
-function calc(){const I=input();OUT=FQTax.check(I);const C=OUT.checks,c={ok:0,diff:0,skip:0};C.forEach(k=>{if(c[k.st]!=null)c[k.st]++});
- $('#resn').textContent=OUT.rates?`Main rate for the period ${(OUT.rates.main*100).toFixed(2)}%`:'';
+function vis(){const c=$('#country').value;document.querySelectorAll('[class*="c-"]').forEach(el=>{const m=el.className.match(/c-(UK|US|CA|AU)/);if(m)el.hidden=m[1]!==c});const cur=FQTax.COUNTRIES[c].cur;document.querySelectorAll('.cur').forEach(e=>e.textContent=cur)}
+function calc(){vis();const I=input();OUT=FQTax.check(I);const C=OUT.checks,c={ok:0,diff:0,skip:0};C.forEach(k=>{if(c[k.st]!=null)c[k.st]++});
+ $('#resn').textContent=OUT.rates?`${I.country==='UK'?'Main rate for the period':'Statutory rate'} ${(OUT.rates.main*100).toFixed(2)}%`:'';
  $('#sum').innerHTML=`<div class="m"><b>${c.diff}</b><span>Differences</span></div><div class="c"><b>${c.skip}</b><span>To check</span></div><div class="k"><b>${c.ok}</b><span>Agree</span></div>`;
  $('#tb').innerHTML=C.length?C.map(k=>{const two=k.figs.length===2&&typeof k.figs[0][1]==='number'&&k.st!=='info';
   return `<tr><td><b>${esc(k.what)}</b>${k.why?`<small>${esc(k.why)}</small>`:''}</td><td class="fig">${k.figs.map(f=>`<div><span>${esc(f[0])}</span><span>${esc(fmt(f[1]))}</span></div>`).join('')}${two?`<div class="d"><span>Difference</span><span>${fmt(Math.round(k.diff*100)/100)}</span></div>`:''}</td><td><span class="pill p-${k.st}">${RES[k.st]}</span></td></tr>`}).join(''):`<tr><td colspan="3" class="note">Enter the period and the figures from the tax note.</td></tr>`;
  const cp=OUT.comp;$('#cw').hidden=!cp;
- if(cp)$('#ct').innerHTML=`<thead><tr><th>Financial year</th><th>Days</th><th class="num">Profit</th><th class="num">Lower limit</th><th class="num">Upper limit</th><th>Basis</th><th class="num">Marginal relief</th><th class="num">Tax</th></tr></thead><tbody>${cp.ct.rows.map(r=>`<tr><td>FY${r.fy}${r.assumed?' *':''}</td><td>${r.days}</td><td class="num">${fmt(Math.round(r.profit))}</td><td class="num">${r.upper?fmt(Math.round(r.lower)):'–'}</td><td class="num">${r.upper?fmt(Math.round(r.upper)):'–'}</td><td>${esc(r.band)}</td><td class="num">${r.marginalRelief?fmt(Math.round(r.marginalRelief*100)/100):'–'}</td><td class="num">${fmt(Math.round(r.tax*100)/100)}</td></tr>`).join('')}<tr><td colspan="2"><b>Total</b>${cp.lossesUsed?` <small>after losses used of ${fmt(Math.round(cp.lossesUsed))}</small>`:''}</td><td class="num"><b>${fmt(Math.round(cp.ttp))}</b></td><td colspan="4">Effective rate ${(cp.ct.rate*100).toFixed(2)}%${cp.ct.assumed?' · * rates assumed unchanged':''}</td><td class="num"><b>${fmt(Math.round(cp.ct.tax*100)/100)}</b></td></tr></tbody>`}
+ if(cp&&I.country!=='UK')$('#ct').innerHTML=`<thead><tr><th>Basis</th><th class="num">Profit</th><th class="num">Tax</th></tr></thead><tbody>${cp.ct.rows.map(r=>`<tr><td>${esc(r.band)}</td><td class="num">${fmt(Math.round(r.profit))}</td><td class="num">${fmt(Math.round(r.tax*100)/100)}</td></tr>`).join('')}<tr><td><b>Total</b> · effective rate ${(cp.ct.rate*100).toFixed(2)}% on taxable profit of ${fmt(Math.round(cp.ttp))}${cp.lossesUsed?` after losses used of ${fmt(Math.round(cp.lossesUsed))}`:''}</td><td></td><td class="num"><b>${fmt(Math.round(cp.ct.tax*100)/100)}</b></td></tr></tbody>`;
+ else if(cp)$('#ct').innerHTML=`<thead><tr><th>Financial year</th><th>Days</th><th class="num">Profit</th><th class="num">Lower limit</th><th class="num">Upper limit</th><th>Basis</th><th class="num">Marginal relief</th><th class="num">Tax</th></tr></thead><tbody>${cp.ct.rows.map(r=>`<tr><td>FY${r.fy}${r.assumed?' *':''}</td><td>${r.days}</td><td class="num">${fmt(Math.round(r.profit))}</td><td class="num">${r.upper?fmt(Math.round(r.lower)):'–'}</td><td class="num">${r.upper?fmt(Math.round(r.upper)):'–'}</td><td>${esc(r.band)}</td><td class="num">${r.marginalRelief?fmt(Math.round(r.marginalRelief*100)/100):'–'}</td><td class="num">${fmt(Math.round(r.tax*100)/100)}</td></tr>`).join('')}<tr><td colspan="2"><b>Total</b>${cp.lossesUsed?` <small>after losses used of ${fmt(Math.round(cp.lossesUsed))}</small>`:''}</td><td class="num"><b>${fmt(Math.round(cp.ttp))}</b></td><td colspan="4">Effective rate ${(cp.ct.rate*100).toFixed(2)}%${cp.ct.assumed?' · * rates assumed unchanged':''}</td><td class="num"><b>${fmt(Math.round(cp.ct.tax*100)/100)}</b></td></tr></tbody>`}
 document.addEventListener('input',e=>{if(IDS.includes(e.target.id)){save();calc()}});
-$('#clr').addEventListener('click',()=>{localStorage.removeItem(LS);IDS.forEach(id=>$('#'+id).value={assoc:'0',tol:'1',d_rate:'25'}[id]||'');ITEMS=DEF.map(l=>({label:l,amount:''}));drawItems();calc()});
+document.addEventListener('change',e=>{if(e.target.tagName==='SELECT'&&IDS.includes(e.target.id)){save();calc()}});
+$('#clr').addEventListener('click',()=>{localStorage.removeItem(LS);IDS.forEach(id=>$('#'+id).value={country:'UK',i_ccpc:'1',i_fedLimit:'500,000',assoc:'0',tol:'1',d_rate:'25'}[id]||'');ITEMS=DEF.map(l=>({label:l,amount:''}));drawItems();calc()});
 $('#demo').addEventListener('click',()=>{const v={start:'2026-01-01',end:'2026-12-31',assoc:'0',pbt:'200,000',plTax:'47,000',curPeriod:'45,500',curPrior:'500',curTotal:'46,000',defOrig:'1,000',defTotal:'1,000',noteTotal:'47,000',reconRate:'25',reconOpening:'50,000',reconTotal:'47,000',c_dep:'20,000',c_disallow:'2,000',c_ca:'30,000',d_nbv:'100,000',d_twdv:'80,000',d_rate:'25',d_opening:'4,000',d_closing:'5,000'};
- IDS.forEach(id=>$('#'+id).value=v[id]??({tol:'1'}[id]||''));ITEMS=DEF.map(l=>({label:l,amount:''}));ITEMS[0].amount='500';ITEMS[2].amount='-2,500';ITEMS[3].amount='-870';ITEMS[4].amount='500';ITEMS[8].amount='-630';
+ IDS.forEach(id=>$('#'+id).value=v[id]??({country:'UK',i_ccpc:'1',i_fedLimit:'500,000',tol:'1'}[id]||''));ITEMS=DEF.map(l=>({label:l,amount:''}));ITEMS[0].amount='500';ITEMS[2].amount='-2,500';ITEMS[3].amount='-870';ITEMS[4].amount='500';ITEMS[8].amount='-630';
  document.querySelectorAll('details').forEach(d=>d.open=true);drawItems();save();calc()});
 $('#xl').addEventListener('click',()=>{if(!OUT){return}const wb=XLSX.utils.book_new(),I=input();
  const a=[['Tax note check'],['Period',`${I.start} to ${I.end}`],['Prepared',new Date().toLocaleString('en-GB')+' with the FinQuant Labs tax note checker (run in the browser)'],[],['Check','Figure 1','Amount 1','Figure 2','Amount 2','Difference','Result','Explanation'],...OUT.checks.map(k=>[k.what,k.figs[0]?k.figs[0][0]:'',k.figs[0]?k.figs[0][1]:'',k.figs[1]?k.figs[1][0]:'',k.figs[1]?k.figs[1][1]:'',k.figs.length===2&&typeof k.figs[0][1]==='number'&&k.st!=='info'?Math.round(k.diff*100)/100:'',RES[k.st],k.why||''])];
