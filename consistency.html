@@ -29,6 +29,7 @@ label.f{display:grid;gap:5px;font-size:13.5px;color:var(--mut)}
 details.pst{margin-top:10px}details.pst summary{cursor:pointer;color:var(--mut);font-size:13.5px}
 textarea{min-height:100px;resize:vertical;margin-top:8px}
 .st{font-weight:600;color:var(--ink);font-size:13.5px;margin:8px 0 0}
+.opt2{display:flex;gap:10px;align-items:flex-start;margin-top:14px;cursor:pointer}.opt2 input{width:auto;margin-top:4px;flex:none;accent-color:#2f6bff}.opt2 small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
 .run{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .go{background:#2f6bff;color:#fff;border-color:transparent;font-weight:600}
 .pbar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;flex:1 1 200px}.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2f6bff,#8b5cf6);transition:width .3s}
@@ -71,7 +72,7 @@ details.tbl>summary small{color:var(--mut);font-weight:400;font-size:12.5px}deta
 <body><main>
 <nav class="tabs" aria-label="Audit Intelligence tools"><span class="grp">Audit Intelligence tools</span><a class="tab" href="disclosure.html">FRS 102 disclosure checklist</a><a class="tab" href="consistency.html" aria-current="page">Accounts consistency checker</a></nav>
 <h1>Accounts consistency checker</h1>
-<p class="sub">Add a set of accounts and it checks that totals add up, the notes agree to the primary statements, the statements agree to each other and the opening balances roll forward. Add last year's accounts too and it checks the comparatives. The AI only reads the figures. Ordinary code does every sum, and you can correct any figure it misread.</p>
+<p class="sub">Add a set of accounts and it checks that totals add up, the notes agree to the primary statements, the statements agree to each other and the opening balances roll forward. Add last year's accounts too and it checks the comparatives. Tick the optional box and it also agrees the front end (strategic and directors' reports) to the financial statements. The AI only reads the figures. Ordinary code does every sum, and you can correct any figure it misread.</p>
 
 <div class="card" id="acc">
  <h2>1. Add the accounts<span class="n">PDFs (scanned pages are read automatically), or paste the text</span></h2>
@@ -88,6 +89,7 @@ details.tbl>summary small{color:var(--mut);font-weight:400;font-size:12.5px}deta
   </div>
  </div>
  <div class="two" style="margin-top:14px"><label class="f">Entity name<input id="ent" autocomplete="off" placeholder="Filled from the accounts"></label><label class="f">Rounding tolerance (in the units the accounts use)<input id="tol" inputmode="decimal" value="1"></label></div>
+ <label class="opt2"><input type="checkbox" id="front"> <span><b>Also check the front end to the back end (optional)</b><small>Agrees figures and facts quoted in the strategic report and directors&#39; report (turnover, profit, dividends, % changes, directors named) to the financial statements. Uses one more AI call.</small></span></label>
  <div class="run"><button class="go" id="go" disabled>Run the checks</button><button id="stop" hidden>Stop</button><div class="pbar" id="bar" hidden><i></i></div><span id="prog" class="note" style="margin:0"></span></div>
  <p class="note">Sign-in required. A check uses about 4 to 10 calls from your free daily AI allowance (the same allowance as the disclosure checklist), depending on how many notes the accounts have.</p>
 </div>
@@ -113,7 +115,7 @@ details.tbl>summary small{color:var(--mut);font-weight:400;font-size:12.5px}deta
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DOCS={1:null,2:null};
-let CUR=null,PRI=null,LINKS=[],CHECKS=[],REV={},filt='diff',stopped=false,running=false;
+let CUR=null,PRI=null,LINKS=[],FRONT=[],CHECKS=[],REV={},filt='diff',stopped=false,running=false;
 
 // ---------- reading the accounts (in the browser; scanned pages via Tesseract, loaded only when needed)
 const OCR={js:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',worker:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',core:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',lang:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int'};
@@ -178,7 +180,7 @@ const T=id=>CUR&&CUR.tables.find(t=>t.id===id);
 const cellOk=c=>{const t=T(c[0]);return t&&t.rows[c[1]]&&c[2]<t.cols.length};
 
 $('#go').addEventListener('click',async()=>{
- if(!DOCS[1]||running)return;running=true;stopped=false;REV={};STEP=0;STEPS=3+(DOCS[2]?1:0);
+ if(!DOCS[1]||running)return;running=true;stopped=false;REV={};STEP=0;STEPS=3+(DOCS[2]?1:0)+($('#front').checked?1:0);FRONT=[];
  $('#go').disabled=true;$('#stop').hidden=false;$('#bar').hidden=false;$('#bar i').style.width='0';
  let msg='';
  try{
@@ -188,6 +190,9 @@ $('#go').addEventListener('click',async()=>{
   try{const j=await api({step:'links',data});const dup=new Set();LINKS=j.links.filter(l=>{const k=[l.a.join(),l.b.join()].sort().join('|');if(!cellOk(l.a)||!cellOk(l.b)||l.a.join()===l.b.join()||dup.has(k))return false;dup.add(k);return true})}
   catch(e){if(HALT.includes(e.code))throw e;msg=' The step linking notes to statements failed, so only the totals were checked. Run again to retry.'}
   tick();
+  if($('#front').checked&&!stopped){prog('Checking the front end against the financial statements…');
+   try{const j=await api({step:'front',text:docText(DOCS[1]),data});FRONT=j.items.filter(i=>(!i.a||cellOk(i.a))&&(!i.b||cellOk(i.b)))}
+   catch(e){if(HALT.includes(e.code))throw e;msg+=' The front-end check failed. Run again to retry.'}tick()}
   if(DOCS[2]&&!stopped){try{PRI=await readSet(DOCS[2],true,'Last year’s accounts')}catch(e){if(HALT.includes(e.code))throw e;msg+=' Last year’s accounts could not be read ('+e.message+').'}}
   compute();drawFigs();filt=CHECKS.some(c=>c.st==='diff')?'diff':'all';draw();
   const failed=CUR.tables.filter(t=>t.err).length;
@@ -203,6 +208,10 @@ const fmt=v=>v==null?'blank':(v<0?'('+Math.abs(v).toLocaleString('en-GB',{maximu
 const nlab=s=>String(s||'').toLowerCase().replace(/\b(note|notes)\s*\d+[a-z]?\b/g,'').replace(/\b(19|20)\d\d\b/g,'').replace(/&/g,' and ').replace(/[^a-z]+/g,' ').trim();
 const colName=(t,c)=>t.cols[c]?t.cols[c].h:'col '+(c+1);
 const place=(t)=>`${t.title}${t.page!=null?', page '+t.page:''}`;
+const nq=s=>String(s||'').toLowerCase().replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[^a-z0-9£%.']+/g,' ').trim();
+function stated(s){const m=String(s||'').replace(/,/g,'').match(/(\d+(?:\.(\d+))?)\s*(k|m|bn|million|billion|thousand)?\s*(%|per\s*cent)?/i);if(!m)return null;
+ const sc={k:1e3,thousand:1e3,m:1e6,million:1e6,bn:1e9,billion:1e9}[(m[3]||'').toLowerCase()]||1,dp=m[2]?m[2].length:0,pct=!!m[4];
+ return{v:parseFloat(m[1])*sc,pct,tol:pct?0.5*Math.pow(10,-dp):(sc>1||dp?0.5*Math.pow(10,-dp)*sc:0)}}
 function compute(){
  const out=[],e=tol(),seen=new Set();if(!CUR)return;
  const add=o=>{o.st=o.st||(Math.abs(o.diff)<=e+1e-9?'ok':'diff');out.push(o)};
@@ -233,6 +242,26 @@ function compute(){
  const tied=new Set();LINKS.forEach(l=>{tied.add(l.a[0]+':'+l.a[1]);tied.add(l.b[0]+':'+l.b[1])});
  for(const t of CUR.tables.filter(t=>t.kind!=='note'))t.rows.forEach((r,ri)=>{if(!r.n||tied.has(t.id+':'+ri)||r.v.every(v=>v==null||v===0))return;
   out.push({id:`ref:${t.id}:${ri}`,type:'ref',what:`${r.l} (note ${r.n})`,where:place(t),figs:[{lab:'Figure in the statement',v:r.v.find(v=>v!=null),cell:[t.id,ri,r.v.findIndex(v=>v!=null)]}],diff:0,st:'skip',why:`No matching figure was found in note ${r.n}, so it wasn’t tied. Check it by hand.`,cells:[[t.id,ri,0]]})});
+ // front end to back end (optional): the AI found the quote and the figure it should agree to; the code parses the stated figure and compares
+ const mult={'£':1,'£000':1000,"£'000":1000,'£k':1000,'£m':1e6,'£million':1e6,'£bn':1e9}[String(CUR.units).replace(/\s/g,'').toLowerCase()]||1;
+ const all=DOCS[1]?DOCS[1].pages.map(p=>nq(p.t)):[];
+ const qok=q=>{q=nq(q);return q.length>=8&&all.some(t=>t.includes(q))};
+ const val=c=>{const t=T(c[0]),v=t&&t.rows[c[1]]?t.rows[c[1]].v[c[2]]:null;return v==null?null:v*mult};
+ FRONT.forEach((it,ix)=>{const id=`front:${ix}`,where=`${it.section||'Front end'}${it.page!=null?', page '+it.page:''}`,q=it.quote?`“${it.quote}”`:'';
+  const base={id,type:'front',what:it.what,where,quote:q};
+  if(it.quote&&!qok(it.quote)){out.push({...base,figs:[],diff:0,st:'skip',why:'The quote was not found in the text of the accounts, so this was not relied on. Check by hand.'+(it.note?' '+it.note:''),cells:[]});return}
+  if(it.kind==='fact'){out.push({...base,figs:[],diff:0,st:it.ok===true?'ok':it.ok===false?'diff':'skip',why:'AI judgement, not arithmetic: '+(it.note||'no explanation given')+' Confirm by hand.',cells:[]});return}
+  const s=stated(it.stated);
+  if(!s||!it.a){out.push({...base,figs:s?[{lab:'Stated',v:null,txt:it.stated}]:[],diff:0,st:'skip',why:(it.a?'The stated figure could not be read.':'No matching figure found in the financial statements.')+(it.note?' '+it.note:'')+' Check by hand.',cells:[]});return}
+  const ta=T(it.a[0]),la=`${ta.title}: ${ta.rows[it.a[1]].l}`,va=val(it.a);
+  if(it.kind==='amount'&&!s.pct){if(va==null){out.push({...base,figs:[],diff:0,st:'skip',why:'The accounts figure is blank.',cells:[it.a]});return}
+   const d=Math.abs(s.v)-Math.abs(va),lim=s.tol+e*mult;
+   out.push({...base,figs:[{lab:'Stated: '+it.stated,v:s.v},{lab:la,v:va,cell:it.a,page:ta.page}],diff:d,st:Math.abs(d)<=lim+1e-9?'ok':'diff',why:s.tol>0.5?`Allows for the rounding in “${it.stated}” (±${fmt(s.tol)}).`:'',cells:[it.a]});return}
+  if(it.kind==='change'&&s.pct&&it.b){const vb=val(it.b);if(va==null||!vb){out.push({...base,figs:[],diff:0,st:'skip',why:'One of the two figures is blank or zero, so the change cannot be worked out.',cells:[it.a]});return}
+   const ch=(Math.abs(va)-Math.abs(vb))/Math.abs(vb)*100,dirOk=!it.dir||(it.dir==='up')===(ch>=0),d=Math.abs(s.v)-Math.abs(ch),tb=T(it.b[0]);
+   out.push({...base,figs:[{lab:'Stated change',v:null,txt:it.stated+(it.dir?` (${it.dir})`:'')},{lab:`Worked out from ${fmt(va)} and ${fmt(vb)}`,v:null,txt:(ch>=0?'up ':'down ')+Math.abs(ch).toFixed(1)+'%',cell:it.a,page:ta.page}],diff:d,diffTxt:Math.abs(d).toFixed(1)+' points'+(dirOk?'':', wrong direction'),
+    st:dirOk&&Math.abs(d)<=s.tol+0.05?'ok':'diff',detail:`${la} against ${tb.title}: ${tb.rows[it.b[1]].l}`,cells:[it.a,it.b]});return}
+  out.push({...base,figs:[],diff:0,st:'skip',why:'Could not compare this automatically. Check by hand.',cells:[]})});
  // comparatives against last year's signed accounts (matched by line name, no AI)
  if(PRI){for(const t of CUR.tables.filter(t=>t.kind!=='note')){const pc=t.cols.findIndex(c=>c.p==='py');if(pc<0)continue;
    const p=PRI.tables.find(x=>x.kind===t.kind&&x.entity===t.entity),cc=p?p.cols.findIndex(c=>c.p==='cy'):-1;
@@ -247,7 +276,7 @@ function compute(){
  CHECKS=out}
 
 // ---------- results
-const TYPES={cast:'Totals add down',hcast:'Columns add across',note:'Notes agree to statements',cross:'Statements agree to each other',opening:'Opening balances roll forward',ref:'Note references',comp:'Comparatives vs last year’s accounts'};
+const TYPES={cast:'Totals add down',hcast:'Columns add across',note:'Notes agree to statements',cross:'Statements agree to each other',opening:'Opening balances roll forward',ref:'Note references',front:'Front end agrees to accounts',comp:'Comparatives vs last year’s accounts'};
 const RES={diff:'Difference',skip:'Check by hand',ok:'Agrees'};
 const CONC={error:'Error in the accounts: raise it',explained:'Explained (rounding, reclassification, restatement)',misread:'AI misread: figure corrected',wrong:'Not a valid check (wrong figures linked)'};
 function draw(){
@@ -259,11 +288,11 @@ function draw(){
  $('#cov').innerHTML=CUR?Object.keys(TYPES).filter(k=>byT[k]).map(k=>`<span>${TYPES[k]}: <b>${byT[k].n}</b>${byT[k].d?` <span style="color:var(--bad)">(${byT[k].d} different)</span>`:''}</span>`).join(''):'';
  $('#resn').textContent=CUR?`${CHECKS.length} checks · ${CUR.tables.length} tables read · units ${CUR.units}`:'Run the checks to see results';
  let list=CHECKS.filter(c=>(filt==='all'||(filt==='rev'?REV[c.id]&&REV[c.id].c:c.st===filt))&&(ty==='all'||c.type===ty));
- if(q)list=list.filter(c=>(c.what+' '+c.where+' '+c.figs.map(f=>f.lab).join(' ')+' '+(c.why||'')+' '+(c.detail||'')).toLowerCase().includes(q));
+ if(q)list=list.filter(c=>(c.what+' '+c.where+' '+(c.quote||'')+' '+c.figs.map(f=>f.lab).join(' ')+' '+(c.why||'')+' '+(c.detail||'')).toLowerCase().includes(q));
  const ord={diff:0,skip:1,ok:2};list=[...list].sort((a,b)=>ord[a.st]-ord[b.st]);
  $('#tb').innerHTML=list.length?list.slice(0,500).map(c=>{const rv=REV[c.id]||{},cell=c.figs.find(f=>f.cell);
-  const figs=c.figs.map(f=>`<div><span>${esc(f.lab)}${f.page!=null?` <small style="display:inline">p${esc(f.page)}</small>`:''}</span><span>${fmt(f.v)}</span></div>`).join('')+(c.figs.length===2&&c.st!=='skip'?`<div class="d ${c.st==='diff'?'bad':''}"><span>Difference</span><span>${fmt(Math.round(c.diff*100)/100)}</span></div>`:'');
-  return `<tr><td class="chk" data-l="Check"><b>${esc(c.what)}</b><small>${esc(TYPES[c.type])}${c.where?' · '+esc(c.where):''}</small>${c.why?`<small>${esc(c.why)}</small>`:''}</td>
+  const figs=c.figs.map(f=>`<div><span>${esc(f.lab)}${f.page!=null?` <small style="display:inline">p${esc(f.page)}</small>`:''}</span><span>${f.txt!=null?esc(f.txt):fmt(f.v)}</span></div>`).join('')+(c.figs.length===2&&c.st!=='skip'?`<div class="d ${c.st==='diff'?'bad':''}"><span>Difference</span><span>${c.diffTxt?esc(c.diffTxt):fmt(Math.round(c.diff*100)/100)}</span></div>`:'');
+  return `<tr><td class="chk" data-l="Check"><b>${esc(c.what)}</b><small>${esc(TYPES[c.type])}${c.where?' · '+esc(c.where):''}</small>${c.quote?`<small style="font-style:italic">${esc(c.quote)}</small>`:''}${c.why?`<small>${esc(c.why)}</small>`:''}</td>
   <td class="fig" data-l="Figures">${figs}${c.detail?`<small>${esc(c.detail)}</small>`:''}${cell?`<button class="lk" type="button" data-go="${esc(cell.cell.join(','))}">Show in the figures</button>`:''}</td>
   <td data-l="Result"><span class="pill p-${c.st}">${RES[c.st]}</span></td>
   <td data-l="Reviewer"><div class="rv"><select data-id="${esc(c.id)}" data-k="c" aria-label="Reviewer conclusion"><option value="">No conclusion yet</option>${Object.entries(CONC).map(([k,v])=>`<option value="${k}" ${rv.c===k?'selected':''}>${esc(v)}</option>`).join('')}</select><input type="text" data-id="${esc(c.id)}" data-k="n" placeholder="Reviewer note" value="${esc(rv.n||'')}"></div></td></tr>`}).join('')+(list.length>500?`<tr><td colspan="4" class="empty">Showing the first 500. Use the filters to narrow down.</td></tr>`:''):`<tr><td colspan="4" class="empty">${CUR?'Nothing to show for this filter.':'No results yet.'}</td></tr>`}
@@ -290,9 +319,9 @@ $('#figl').addEventListener('change',e=>{const i=e.target;if(!i.dataset.t)return
 
 // ---------- exports
 function csv(){const c=v=>`"${String(v??'').replace(/"/g,'""')}"`;
- const head=[['Entity',$('#ent').value],['Accounts checked',DOCS[1]?DOCS[1].label:''],['Last year’s accounts',PRI&&DOCS[2]?DOCS[2].label:'Not used'],['Units',CUR?CUR.units:''],['Rounding tolerance',tol()],['Prepared',new Date().toLocaleDateString('en-GB')+' (figures read by AI, arithmetic by code, via FinQuant Labs; reviewer conclusions below)'],[]];
- const cols=['Type of check','Check','Where','Figure 1','Amount 1','Figure 2','Amount 2','Difference','Result','Detail','Explanation','Reviewer conclusion','Reviewer note'];
- const lines=CHECKS.map(k=>{const rv=REV[k.id]||{},a=k.figs[0]||{},b=k.figs[1]||{};return[TYPES[k.type],k.what,k.where,a.lab||'',a.v??'',b.lab||'',b.v??'',k.figs.length===2&&k.st!=='skip'?Math.round(k.diff*100)/100:'',RES[k.st],k.detail||'',k.why||'',rv.c?CONC[rv.c]:'',rv.n||'']});
+ const head=[['Entity',$('#ent').value],['Accounts checked',DOCS[1]?DOCS[1].label:''],['Last year’s accounts',PRI&&DOCS[2]?DOCS[2].label:'Not used'],['Units',CUR?CUR.units:''],['Rounding tolerance',tol()],['Front end checked',$('#front').checked?'Yes':'No'],['Prepared',new Date().toLocaleDateString('en-GB')+' (figures read by AI, arithmetic by code, via FinQuant Labs; reviewer conclusions below)'],[]];
+ const cols=['Type of check','Check','Where','Quote','Figure 1','Amount 1','Figure 2','Amount 2','Difference','Result','Detail','Explanation','Reviewer conclusion','Reviewer note'];
+ const lines=CHECKS.map(k=>{const rv=REV[k.id]||{},a=k.figs[0]||{},b=k.figs[1]||{};return[TYPES[k.type],k.what,k.where,k.quote||'',a.lab||'',a.txt??a.v??'',b.lab||'',b.txt??b.v??'',k.figs.length===2&&k.st!=='skip'?(k.diffTxt||Math.round(k.diff*100)/100):'',RES[k.st],k.detail||'',k.why||'',rv.c?CONC[rv.c]:'',rv.n||'']});
  const eds=[];if(CUR)CUR.tables.forEach(t=>t.rows.forEach(r=>r.v.forEach((v,i)=>{if(v!==r.o[i])eds.push([t.title,r.l,t.cols[i].h,r.o[i]??'',v??''])})));
  const tail=eds.length?[[],['Figures corrected by the reviewer'],['Table','Line','Column','Read by AI as','Corrected to'],...eds]:[];
  return '﻿'+[...head.map(r=>r.map(c).join(',')),cols.map(c).join(','),...lines.map(r=>r.map(c).join(',')),...tail.map(r=>r.map(c).join(','))].join('\r\n')}

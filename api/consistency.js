@@ -6,6 +6,9 @@
 //   POST { step: 'map',     text }                 -> { units, tables: [{ id, title, kind, entity, page, cols: [{ h, p }], rows }] }
 //   POST { step: 'extract', text, tables: [...] }  -> { tables: [{ id, rows: [[label, note, [values], sum|null]], colsum }] }
 //   POST { step: 'links',   data: { tables } }      -> { links: [{ type, what, a: [id,row,col], b: [id,row,col] }] }
+//   POST { step: 'front',   text, data: { tables } } -> { items: [{ kind, what, section, page, quote, stated, dir, a, b, ok, note }] }
+//        optional, only when the user ticks it: figures quoted in the front end (strategic report, directors' report)
+//        and the accounts figures they should agree to. The page parses the stated amount and does the comparison.
 //
 // The prompts are fixed here, so visitors cannot use the API key for anything else.
 // The accounts text is sent to Anthropic for reading and is not stored anywhere.
@@ -19,6 +22,7 @@ const MAX_TEXT = 200000;
 const MAX_TABLES = 8;
 const KINDS = ['pl', 'oci', 'bs', 'soce', 'cf', 'note'];
 const TYPES = ['note', 'cross', 'opening'];
+const FKINDS = ['amount', 'change', 'fact'];
 const clean = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, n);
 const num = (v) => (v === null || v === '' || v === undefined ? null : Number.isFinite(+v) ? +v : null);
 const int = (v, max) => (Number.isInteger(+v) && +v >= 0 && +v < max ? +v : null);
@@ -72,6 +76,18 @@ Each link: {"type":"note","what":"Tangible fixed assets, 2026","a":["T3",2,0],"b
 Only link figures that should be equal in amount (sign and presentation can differ). Don't link a figure to itself, don't link figures within one table that are part of a total (totals are checked separately), and don't guess: if no matching figure is shown, leave it out.
 Return only JSON: {"links":[...]}`;
 
+const FRONT = `${COMMON}
+
+Check the front end of the annual report against the financial statements. The front end is everything before the financial statements: the strategic report, chair's or directors' statements, the directors' report, highlights and KPIs. The figures already read from the financial statements are given as tables (rows and columns numbered from 0; columns tagged cy = current period, py = comparative).
+
+List every statement in the front end that can be agreed to the financial statements:
+- "amount": a money figure or number quoted in the front end (e.g. "turnover of £1.2m", "profit before tax £48k", "dividends of £30,000 were paid", "net assets of £79,000"). Give "a": the [table id, row, column] of the figure in the financial statements it should agree to.
+- "change": a percentage or direction of change quoted (e.g. "turnover increased by 11%", "a 5% fall in costs"). Give "a": the current period figure and "b": the comparative figure it was worked out from, and "dir": "up" or "down" as the text says.
+- "fact": a non-numeric statement that can be agreed to the notes, such as the directors named in the directors' report against the directors' remuneration or related party notes, the dividend policy against the dividends shown, or the ultimate parent named in two places. Say in "note" what you compared and set "ok" to true if they agree, false if not.
+For each item give: "what" (short description), "section" (e.g. "Strategic report"), "page" (from the "=== Page N ===" markers), "quote" (the exact words from the front end, 6 to 30 words, copied character for character), and "stated" (for amount and change: the figure exactly as written, e.g. "£1.2m", "11%", "48,000").
+If a front-end figure has no matching figure in the financial statements, still list it with "a": null and say so in "note". Don't do any arithmetic yourself: the comparison is done afterwards.
+Return only JSON: {"items":[{"kind":"amount","what":"Turnover","section":"Strategic report","page":2,"quote":"...","stated":"£500,000","a":["T1",0,0],"b":null,"dir":"","ok":null,"note":""}]}`;
+
 function parseObj(text) {
   const a = text.indexOf('{'), b = text.lastIndexOf('}');
   if (a < 0 || b < a) throw new Error('no JSON in the answer');
@@ -112,7 +128,7 @@ async function handler(req, res) {
     if (!user) return;
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
     const step = b.step;
-    if (!['map', 'extract', 'links'].includes(step)) return res.status(400).json({ error: 'bad_step' });
+    if (!['map', 'extract', 'links', 'front'].includes(step)) return res.status(400).json({ error: 'bad_step' });
 
     let text = '';
     if (step !== 'links') {
@@ -126,7 +142,7 @@ async function handler(req, res) {
       if (!defs.length || defs.length > MAX_TABLES) return res.status(400).json({ error: 'bad_tables' });
     }
     let data = null;
-    if (step === 'links') {
+    if (step === 'links' || step === 'front') {
       data = JSON.stringify(b.data || {});
       if (data.length > 120000 || !Array.isArray(b.data && b.data.tables)) return res.status(400).json({ error: 'bad_data' });
     }
@@ -164,9 +180,18 @@ async function handler(req, res) {
       return res.status(200).json({ tables });
     }
 
+    const cell = (c) => (Array.isArray(c) && c.length === 3 && /^T\d{1,3}$/.test(String(c[0])) && int(c[1], 400) !== null && int(c[2], 16) !== null ? [String(c[0]), +c[1], +c[2]] : null);
+    if (step === 'front') {
+      const o = await ask(FRONT, [accounts(text), { type: 'text', text: '<figures>\n' + data + '\n</figures>\n\nList the front-end items. Return only the JSON.' }], 6000);
+      const items = (Array.isArray(o.items) ? o.items : []).slice(0, 150).filter((i) => i && FKINDS.includes(i.kind)).map((i) => ({
+        kind: i.kind, what: clean(i.what, 140), section: clean(i.section, 60), page: num(i.page), quote: clean(i.quote, 400), stated: clean(i.stated, 40),
+        a: cell(i.a), b: cell(i.b), dir: ['up', 'down'].includes(i.dir) ? i.dir : '', ok: i.ok === true ? true : i.ok === false ? false : null, note: clean(i.note, 400)
+      }));
+      return res.status(200).json({ items });
+    }
+
     // links
     const o = await ask(LINKS, [{ type: 'text', text: '<figures>\n' + data + '\n</figures>\n\nList the links. Return only the JSON.' }], 6000);
-    const cell = (c) => (Array.isArray(c) && c.length === 3 && /^T\d{1,3}$/.test(String(c[0])) && int(c[1], 400) !== null && int(c[2], 16) !== null ? [String(c[0]), +c[1], +c[2]] : null);
     const links = (Array.isArray(o.links) ? o.links : []).slice(0, 300).map((l) => l && ({ type: TYPES.includes(l.type) ? l.type : 'note', what: clean(l.what, 140), a: cell(l.a), b: cell(l.b) })).filter((l) => l && l.a && l.b);
     return res.status(200).json({ links });
   } catch (e) {
