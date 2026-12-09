@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Related party finder with Companies House data | FinQuant Labs</title>
+<meta name="description" content="Find a UK company's potential related parties from Companies House (directors, people with significant control, the parent and its directors, and directors' other companies), match them against the ledger, and check each one is disclosed in the related party note.">
+<style>
+:root{--bg:#eef1f0;--card:#fff;--ink:#12241f;--mut:#5d6d68;--line:#d6ddda;--eq:#0b6e5c;--warn:#9a5b00;--bad:#b3261e;--ok:#1e7a4f;--soft:#f6f8f7;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1614;--card:#16211e;--ink:#e6eeeb;--mut:#93a39d;--line:#2a3833;--eq:#3fc2a6;--warn:#e8a64a;--bad:#ff8a80;--ok:#5fd39b;--soft:#1b2926}}
+:root:root{--ok:#5fd39b}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:0 0 4px;font-weight:600}h2{font-size:16px;margin:0 0 10px;font-weight:600}
+.sub{color:var(--mut);margin:0 0 16px;max-width:78ch}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab,button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:6px;cursor:pointer;min-height:40px}
+a.tab{text-decoration:none;display:inline-flex;align-items:center}
+button:disabled{opacity:.45;cursor:not-allowed}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--eq);outline-offset:1px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-bottom:14px}
+.card h2 .n{color:var(--mut);font-weight:500;font-size:13.5px;margin-left:8px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+label.f{display:grid;gap:5px;font-size:13.5px;color:var(--mut)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 16px}
+.note{color:var(--mut);font-size:13px;margin:10px 0 0}
+.st{font-weight:600;font-size:13.5px;margin:8px 0 0}
+.srch{display:flex;gap:8px}.srch input{flex:1}
+.go{background:#2f6bff;color:#fff;border-color:transparent;font-weight:600}
+.hits{display:grid;gap:6px;margin-top:10px}.hits button{text-align:left;display:block;width:100%}.hits small{display:block;color:var(--mut);font-size:12.5px}
+.co{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-top:10px;background:var(--soft)}.co b{font-size:16px}.co small{display:block;color:var(--mut)}
+.drop{display:grid;place-items:center;text-align:center;gap:4px;border:2px dashed var(--line);border-radius:12px;padding:18px 14px;cursor:pointer}.drop.on{border-color:var(--eq)}
+.drops{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+details.pst{margin-top:8px}details.pst summary{cursor:pointer;color:var(--mut);font-size:13.5px}details.pst textarea{margin-top:8px}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.sum button{text-align:left;padding:10px 12px;min-height:0}.sum button[aria-pressed="true"]{border-color:var(--eq)}
+.sum b{display:block;font-size:28px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}.sum span{font-size:12.5px;color:var(--mut)}
+.sum .m b{color:var(--bad)}.sum .c b{color:var(--warn)}.sum .k b{color:var(--ok)}
+@media (max-width:640px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.tools input{flex:1 1 200px;width:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12.5px;color:var(--mut);font-weight:600;padding:8px;border-bottom:1px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td b{font-weight:600}td small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
+.lg div{display:flex;justify-content:space-between;gap:10px;font-size:13px}.lg span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:600;font-size:12.5px;white-space:nowrap;border:1px solid currentColor}
+.p-diff{color:var(--bad)}.p-warn{color:var(--warn)}.p-ok{color:var(--ok)}.p-none{color:var(--mut)}
+.rv{display:grid;gap:6px;min-width:160px}.rv select,.rv input{font-size:14px;padding:6px 8px}
+.empty{padding:22px;text-align:center;color:var(--mut)}
+@media (max-width:640px){.stk thead{display:none}.stk tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stk td{display:flow-root;border:0;padding:4px 0;padding-left:6.5em}.stk td::before{content:attr(data-l);float:left;width:6em;margin-left:-6.5em;color:var(--mut);font-size:12px}}
+[hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="site.css">
+<script src="site.js" data-active="audit" defer></script>
+</head>
+<body><main>
+<nav class="tabs" aria-label="Audit Intelligence tools"><span class="grp">Audit Intelligence tools</span><a class="tab" href="disclosure.html">FRS 102 disclosure checklist</a><a class="tab" href="consistency.html">Accounts consistency checker</a><a class="tab" href="size.html">Size and audit exemption</a><a class="tab" href="related.html" aria-current="page">Related party finder</a></nav>
+<h1>Related party finder</h1>
+<p class="sub">Pulls the company’s directors, people with significant control, parent company and its directors, and the directors’ other companies from Companies House. It then matches them against the ledger and checks each one against the related party note. The matching is ordinary code (no AI). The ledger and the note stay in your browser.</p>
+
+<div class="card">
+ <h2>1. Find the company<span class="n">Live Companies House data</span></h2>
+ <div class="srch"><input id="q" placeholder="Company name or number, e.g. 01234567" autocomplete="off" aria-label="Company name or number"><button class="go" id="find">Search</button></div>
+ <div class="hits" id="hits"></div>
+ <p id="st1" class="st"></p>
+ <div id="co" hidden></div>
+ <div class="two" id="per" hidden style="margin-top:12px"><label class="f">Period start<input id="ps" type="date"></label><label class="f">Period end<input id="pe" type="date"></label></div>
+ <p class="note">Sign-in required. A lookup counts as one of your daily Companies House lookups.</p>
+</div>
+
+<div class="card">
+ <h2>2. Add the ledger and the related party note<span class="n">Both optional, but the checks need them</span></h2>
+ <div class="drops">
+  <div>
+   <label class="drop" id="dropL"><input type="file" id="fileL" accept=".csv,.xlsx,.xls,.txt" hidden><b>Ledger or supplier and customer list</b><span class="note" style="margin:0">CSV or Excel: one row per account or transaction, with the name and (optionally) the amount</span></label>
+   <details class="pst"><summary>Or paste the names (copy a column from Excel)</summary><textarea id="pasteL" placeholder="e.g.&#10;Smith Properties Ltd	12,500&#10;J A Smith director loan	3,000" aria-label="Ledger names"></textarea></details>
+   <p id="stL" class="st">No ledger added.</p>
+  </div>
+  <div>
+   <label class="drop" id="dropN"><input type="file" id="fileN" accept="application/pdf,.txt" hidden><b>Related party note (or the full accounts)</b><span class="note" style="margin:0">A PDF with selectable text, or paste the note</span></label>
+   <details class="pst"><summary>Or paste the note text</summary><textarea id="pasteN" placeholder="Paste the related party note, directors' advances note and controlling party note" aria-label="Related party note"></textarea></details>
+   <p id="stN" class="st">No note added.</p>
+  </div>
+ </div>
+</div>
+
+<div class="card" id="res">
+ <h2>3. Potential related parties<span class="n" id="resn">Find a company to start</span></h2>
+ <div class="sum" id="sum"></div>
+ <div class="tools"><input id="flt" type="search" placeholder="Search names or relationships" aria-label="Search"><button class="go" id="exp">Download workpaper (CSV)</button><button id="cpy">Copy items to check</button><span id="expst" class="note" style="margin:0"></span></div>
+ <table class="stk"><thead><tr><th>Party and relationship</th><th>In the ledger</th><th>In the note</th><th>Result</th><th>Reviewer</th></tr></thead><tbody id="tb"><tr><td colspan="5" class="empty">No company yet.</td></tr></tbody></table>
+</div>
+<p class="note">Companies House shows officers and PSCs only. Close family members of directors, entities they control without holding office, and overseas parents’ directors won’t appear: ask management and check the board minutes too. A director in common does not by itself make another company a related party under FRS 102 Section 33: consider whether the director controls, jointly controls or has significant influence over it. Name matching can miss trading names and abbreviations, and can match unrelated people who share a name.</p>
+</main>
+<script src="lib/pdf.min.js" defer></script>
+<script src="signin.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let DATA=null,LEDGER=[],NOTE='',PARTIES=[],REV={},filt='all',HITS=[];
+const ERR={sign_in_required:'Please sign in to look up companies.',daily_limit:'Daily limit reached. Try again tomorrow.',ch_daily_limit:'You have used today’s Companies House lookups. Try again tomorrow.',ch_site_limit:'The site has reached its Companies House limit for today. Try again tomorrow.',ch_not_configured:'The Companies House connection is not switched on yet on this site.',ch_busy:'Companies House is busy. Wait a minute and try again.',ch_failed:'Companies House did not respond. Try again.',not_found:'Company not found.',bad_query:'Type at least two characters.'};
+async function api(body){const r=await fetch('/api/companies',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(ERR[j.error]||('error '+r.status));return j}
+const dt=d=>d?new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+const title=s=>String(s||'').toLowerCase().replace(/(^|[\s\-'(])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+
+// ---------- step 1: Companies House
+async function search(){const q=$('#q').value.trim();if(q.length<2)return;$('#st1').textContent='Searching Companies House…';$('#hits').innerHTML='';
+ try{const j=await api({action:'search',q});HITS=j.items;$('#st1').textContent=HITS.length?'Choose the company:':'No companies found.';
+  $('#hits').innerHTML=HITS.map((h,i)=>`<button type="button" data-i="${i}"><b>${esc(h.name)}</b><small>${esc(h.number)} · ${esc(h.status)}${h.created?' · incorporated '+dt(h.created):''}${h.address?' · '+esc(h.address):''}</small></button>`).join('')}
+ catch(e){$('#st1').textContent=e.message}}
+$('#find').addEventListener('click',search);$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search()}});
+$('#hits').addEventListener('click',async e=>{const b=e.target.closest('button[data-i]');if(!b)return;const h=HITS[+b.dataset.i];$('#hits').innerHTML='';
+ $('#st1').textContent=`Getting the officers, PSCs and their other appointments for ${h.name}…`;
+ try{DATA=await api({action:'lookup',number:h.number});REV={};
+  const c=DATA.company;$('#ps').value=c.nextStart||c.lastStart||'';$('#pe').value=c.nextEnd||c.lastEnd||'';$('#per').hidden=false;
+  $('#co').hidden=false;$('#co').innerHTML=`<div class="co"><b>${esc(c.name)}</b><small>${esc(c.number)} · ${esc(c.status)} · ${esc(String(c.type).replace(/-/g,' '))}${c.lastMadeUpTo?' · last accounts made up to '+dt(c.lastMadeUpTo):''}</small><small>${DATA.officers.length} officers, ${DATA.pscs.length} PSCs${DATA.parents.length?', parent: '+esc(DATA.parents.map(p=>p.name).join(', ')):''} · Companies House data at ${new Date(DATA.fetched).toLocaleString('en-GB')}</small></div>`;
+  $('#st1').textContent='The period below defaults to the next accounts due. Change it to the period you are auditing.';build()}
+ catch(err){$('#st1').textContent=err.message}});
+['#ps','#pe'].forEach(id=>$(id).addEventListener('change',build));
+
+// ---------- step 2: ledger and note
+let XL=null;function loadXL(){return XL||(XL=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=()=>no(new Error('could not load the Excel reader'));document.head.appendChild(s)}))}
+const amt=v=>{const s=String(v??'').trim().replace(/[£,\s]/g,'');if(!s)return null;const neg=/^\(.*\)$/.test(s)||/^-/.test(s);const n=parseFloat(s.replace(/[()\-]/g,''));return Number.isFinite(n)&&/^[()\-]?\d/.test(s)?(neg?-n:n):null};
+function rowsToLedger(rows){const out=[];for(const r of rows){const cells=r.map(c=>String(c??'').trim()).filter(c=>c!=='');if(!cells.length)continue;
+  let a=null,ai=-1;for(let i=cells.length-1;i>=0;i--){const v=amt(cells[i]);if(v!=null){a=v;ai=i;break}}
+  const name=cells.filter((c,i)=>i!==ai&&amt(c)==null&&!/^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}$/.test(c)).join(' ').slice(0,200);if(name.length>1)out.push({name,amt:a})}return out}
+function setLedger(rows,label){LEDGER=rowsToLedger(rows);$('#stL').textContent=`${label}: ${LEDGER.length} names read.`+(LEDGER.length?` First: “${LEDGER[0].name}”.`:'');build()}
+async function readLedger(f){$('#stL').textContent='Reading…';try{
+ if(/\.xlsx?$/i.test(f.name)){const X=await loadXL(),wb=X.read(new Uint8Array(await f.arrayBuffer()),{type:'array'});let rows=[];wb.SheetNames.forEach(n=>{rows=rows.concat(X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false}))});setLedger(rows,f.name)}
+ else{const t=await f.text();setLedger(t.split(/\r?\n/).map(l=>l.split(l.includes('\t')?'\t':/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(c=>c.replace(/^"|"$/g,''))),f.name)}}
+ catch(e){$('#stL').textContent='Could not read that file ('+e.message+').'}}
+async function readNote(f){$('#stN').textContent='Reading…';try{
+ if(/\.txt$/i.test(f.name)){NOTE=await f.text()}else{if(!window.pdfjsLib)throw new Error('the PDF reader is still loading');pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;let t='';for(let i=1;i<=pdf.numPages;i++){const c=await(await pdf.getPage(i)).getTextContent();t+=c.items.map(x=>x.str).join(' ')+'\n'}NOTE=t}
+ $('#stN').textContent=`${f.name}: ${NOTE.length.toLocaleString('en-GB')} characters.`+(NOTE.trim().length<100?' Very little text: if this is a scanned PDF, paste the note instead.':'');build()}
+ catch(e){$('#stN').textContent='Could not read that file ('+e.message+'). Paste the note instead.'}}
+const wire=(k,fn)=>{$('#file'+k).addEventListener('change',e=>{const f=e.target.files[0];if(f)fn(f)});const dz=$('#drop'+k);['dragover','dragenter'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('on')}));['dragleave','drop'].forEach(t=>dz.addEventListener(t,()=>dz.classList.remove('on')));dz.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)fn(f)})};
+wire('L',readLedger);wire('N',readNote);
+$('#pasteL').addEventListener('input',e=>{const v=e.target.value;if(!v.trim()){LEDGER=[];$('#stL').textContent='No ledger added.';build();return}setLedger(v.split(/\r?\n/).map(l=>{if(l.includes('\t'))return l.split('\t');const m=l.match(/^(.*?)[\s,]+(\(?-?£?\d[\d,]*(?:\.\d+)?\)?)\s*$/);return m?[m[1],m[2]]:[l]}),'Pasted list')});
+$('#pasteN').addEventListener('input',e=>{NOTE=e.target.value;$('#stN').textContent=NOTE.trim()?`Pasted note: ${NOTE.length.toLocaleString('en-GB')} characters.`:'No note added.';build()});
+
+// ---------- matching (ordinary code)
+const SUFFIX=/\b(limited|ltd|plc|llp|lp|llc|inc|incorporated|company|co|the|uk|group)\b/g;
+const ncomp=s=>String(s||'').toLowerCase().replace(/&/g,' and ').replace(/['’.]/g,'').replace(/[^a-z0-9]+/g,' ').replace(SUFFIX,' ').replace(/\s+/g,' ').trim();
+const TITLES=/^(mr|mrs|ms|miss|mx|dr|sir|dame|lord|lady|prof|professor|rev)$/;
+function person(raw){let s=String(raw||'').trim(),sur,fore;
+ if(s.includes(',')){const [a,b]=s.split(',');sur=a;fore=b}else{const t=s.split(/\s+/).filter(x=>!TITLES.test(x.toLowerCase().replace(/\./g,'')));sur=t.pop()||'';fore=t.join(' ')}
+ const f=String(fore||'').toLowerCase().replace(/[^a-z\s-]/g,' ').split(/\s+/).filter(x=>x&&!TITLES.test(x));
+ return{sur:String(sur).toLowerCase().replace(/[^a-z'-]/g,''),fore:f,display:title(fore)+' '+title(sur)}}
+const toks=s=>String(s||'').toLowerCase().replace(/&/g,' and ').replace(/['’.]/g,'').split(/[^a-z0-9]+/).filter(Boolean);
+function matchLine(p,line){
+ if(p.kind==='company'){const a=ncomp(p.name),b=ncomp(line);if(!a||!b)return 0;if(a===b)return 2;
+  const A=new Set(a.split(' ')),B=new Set(b.split(' '));if(A.size<2&&a.length<5)return 0;const inter=[...A].filter(x=>B.has(x)).length;
+  if(inter===A.size&&A.size>=2)return 1;const j=inter/new Set([...A,...B]).size;return j>=0.75&&A.size>=2?1:0}
+ const P=person(p.name);if(P.sur.length<2)return 0;const T=toks(line);if(!T.includes(P.sur))return 0;
+ if(P.fore.length&&T.includes(P.fore[0]))return 2;
+ if(P.fore.length&&T.some(t=>t.length===1&&t===P.fore[0][0]))return 1;
+ return 0}
+function inNote(p,norm){if(!norm)return null;
+ if(p.kind==='company'){const a=ncomp(p.name);return a&&(' '+norm+' ').includes(' '+a+' ')?'yes':'no'}
+ const P=person(p.name);if(!P.sur)return'no';const f=P.fore[0]||'';
+ if(f&&(norm.includes(f+' '+P.sur)||norm.includes(P.sur+' '+f)))return'yes';
+ if(f&&new RegExp('\\b'+f[0]+'( [a-z])? '+P.sur+'\\b').test(norm))return'yes';
+ return new RegExp('\\b'+P.sur+'\\b').test(norm)?'surname':'no'}
+const normNote=s=>String(s||'').toLowerCase().replace(/&/g,' and ').replace(/['’.]/g,'').replace(/[^a-z0-9]+/g,' ').replace(/\b(limited|ltd|plc|llp)\b/g,' ').replace(/\s+/g,' ').trim();
+
+// ---------- related parties from Companies House, for the period
+function overlaps(from,to,ps,pe){return(!pe||!from||from<=pe)&&(!ps||!to||to>=ps)}
+function build(){if(!DATA){draw();return}
+ const ps=$('#ps').value,pe=$('#pe').value,map=new Map();
+ const PRI={officer:0,psc:1,parent:2,parentkmp:3,common:4};
+ const add=(key,o,why)=>{const x=map.get(key);if(x){if(!x.why.includes(why))x.why.push(why);if(PRI[o.cat]<PRI[x.cat]){x.cat=o.cat;if(o.number)x.number=o.number}}else map.set(key,{...o,why:[why]})};
+ const pkey=n=>{const P=person(n);return'p:'+P.sur+':'+(P.fore[0]||'')};
+ for(const o of DATA.officers){if(!overlaps(o.from,o.to,ps,pe))continue;const role=title(o.role.replace(/-/g,' '));
+  const when=`appointed ${dt(o.from)||'?'}${o.to?', resigned '+dt(o.to):''}`;
+  if(o.corporate)add('c:'+ncomp(o.name),{name:title(o.name),kind:'company',cat:'officer'},`${role} of the company (${when})`);
+  else add(pkey(o.name),{name:person(o.name).display,kind:'person',cat:'officer'},`${role} of the company (${when})`);
+  for(const a of o.appointments){if(!overlaps(a.from,a.to,ps,pe))continue;
+   add('c:'+a.number,{name:a.name,kind:'company',cat:'common',number:a.number,status:a.status},`${person(o.name).display} is or was ${title(a.role.replace(/-/g,' ')).toLowerCase()} (${dt(a.from)||'?'}${a.to?' to '+dt(a.to):''}): director in common, check control or influence`)}}
+ for(const p of DATA.pscs){if(!overlaps(p.from,p.to,ps,pe))continue;const ctl=p.control.map(c=>c.replace(/-/g,' ').replace(/ownership of shares (\d+) to (\d+) percent/,'owns $1–$2% of shares').replace(/voting rights (\d+) to (\d+) percent/,'$1–$2% of votes')).slice(0,2).join('; ');
+  if(/individual/.test(p.kind))add(pkey(p.name),{name:person(p.name).display,kind:'person',cat:'psc'},`Person with significant control${ctl?' ('+ctl+')':''}`);
+  else add(p.regNumber?'c:'+String(p.regNumber).toUpperCase().padStart(8,'0'):'c:'+ncomp(p.name),{name:title(p.name),kind:'company',cat:'parent',number:p.regNumber},`Controlling entity / parent (corporate PSC${ctl?': '+ctl:''}${p.country?', '+p.country:''})`)}
+ for(const par of DATA.parents)for(const o of par.officers){if(o.to&&ps&&o.to<ps)continue;if(o.corporate)continue;add(pkey(o.name),{name:person(o.name).display,kind:'person',cat:'parentkmp'},`${title(o.role.replace(/-/g,' '))} of the parent, ${par.name} (key management of the parent)`)}
+ // parent company rows keyed by number may duplicate a common-director company row: merged by key above
+ const norm=normNote(NOTE),pri={officer:0,psc:1,parent:2,parentkmp:3,common:4};
+ PARTIES=[...map.values()].sort((a,b)=>pri[a.cat]-pri[b.cat]||a.name.localeCompare(b.name)).map((p,i)=>{
+  const hits=LEDGER.map(l=>({...l,m:matchLine(p,l.name)})).filter(l=>l.m>0);const strong=hits.some(h=>h.m===2);
+  const n=inNote(p,norm),tot=hits.reduce((s,h)=>s+(h.amt||0),0);
+  let st,why='';
+  if(!LEDGER.length&&n===null)st='none';
+  else if(hits.length){if(n==='yes'){st='ok'}else if(n===null){st='warn';why='Transactions found: add the related party note to check disclosure.'}else{st='diff';why=n==='surname'?'Only the surname appears in the note: check it is the same person.':'Transactions found but the name isn’t in the note. Check whether it is a related party and whether disclosure is needed.'}}
+  else if(n==='yes')st='ok';else st='none';
+  if(p.cat==='officer'&&hits.length)why+=(why?' ':'')+'For directors, also consider directors’ advances, credits and guarantees (s413) and key management compensation.';
+  return{...p,id:p.kind+':'+p.name+':'+i,hits,strong,note:n,tot,st,msg:why}});
+ draw()}
+
+// ---------- results
+const RES={diff:'Check disclosure',warn:'Transactions found',ok:'Disclosed',none:'No transactions found'};
+const CAT={officer:'Officer of the company',psc:'Person with significant control',parent:'Parent / controlling entity',parentkmp:'Key management of the parent',common:'Director in common'};
+const CONC={rp:'Related party: disclosed correctly',nd:'Related party: disclosure missing, raise it',not:'Not a related party (explain in note)',same:'Different person or company with the same name'};
+const fmt=v=>v==null?'':(v<0?'('+Math.abs(v).toLocaleString('en-GB',{maximumFractionDigits:2})+')':v.toLocaleString('en-GB',{maximumFractionDigits:2}));
+function draw(){
+ if(!DATA){$('#sum').innerHTML='';return}
+ const c={diff:0,warn:0,ok:0,none:0};PARTIES.forEach(p=>c[p.st]++);
+ $('#sum').innerHTML=[['diff','m'],['warn','c'],['ok','k'],['none','']].map(([k,cl])=>`<button type="button" class="${cl}" data-f="${k}" aria-pressed="${filt===k}"><b>${c[k]}</b><span>${RES[k]}</span></button>`).join('');
+ $('#resn').textContent=`${PARTIES.length} potential related parties for ${DATA.company.name}`+(LEDGER.length?` · ${LEDGER.length} ledger names`:' · add the ledger to check transactions');
+ const q=$('#flt').value.trim().toLowerCase(),ord={diff:0,warn:1,ok:2,none:3};
+ let list=PARTIES.filter(p=>(filt==='all'||p.st===filt)&&(!q||(p.name+' '+p.why.join(' ')+' '+p.hits.map(h=>h.name).join(' ')).toLowerCase().includes(q)));
+ list=[...list].sort((a,b)=>ord[a.st]-ord[b.st]);
+ $('#tb').innerHTML=list.length?list.map(p=>{const rv=REV[p.id]||{};
+  return `<tr><td data-l="Party"><b>${esc(p.name)}</b>${p.number?` <small style="display:inline">${esc(p.number)}${p.status&&p.status!=='active'?' · '+esc(p.status):''}</small>`:''}<small>${esc(CAT[p.cat])}</small>${p.why.slice(0,4).map(w=>`<small>${esc(w)}</small>`).join('')}${p.why.length>4?`<small>and ${p.why.length-4} more</small>`:''}</td>
+  <td data-l="Ledger" class="lg">${p.hits.length?p.hits.slice(0,4).map(h=>`<div><span>${esc(h.name)}${h.m===1?' <small style="display:inline">(possible)</small>':''}</span><span>${fmt(h.amt)}</span></div>`).join('')+(p.hits.length>4?`<small>and ${p.hits.length-4} more</small>`:'')+(p.hits.length>1&&p.tot?`<div style="font-weight:600"><span>Total</span><span>${fmt(p.tot)}</span></div>`:''):`<small>${LEDGER.length?'No match':'No ledger added'}</small>`}</td>
+  <td data-l="Note">${p.note===null?'<small>No note added</small>':p.note==='yes'?'<span style="color:var(--ok);font-weight:600">Named</span>':p.note==='surname'?'<span style="color:var(--warn);font-weight:600">Surname only</span>':'<small>Not named</small>'}</td>
+  <td data-l="Result"><span class="pill p-${p.st}">${RES[p.st]}</span>${p.msg?`<small>${esc(p.msg)}</small>`:''}</td>
+  <td data-l="Reviewer"><div class="rv"><select data-id="${esc(p.id)}" data-k="c" aria-label="Reviewer conclusion"><option value="">No conclusion yet</option>${Object.entries(CONC).map(([k,v])=>`<option value="${k}" ${rv.c===k?'selected':''}>${esc(v)}</option>`).join('')}</select><input type="text" data-id="${esc(p.id)}" data-k="n" placeholder="Reviewer note" value="${esc(rv.n||'')}"></div></td></tr>`}).join(''):`<tr><td colspan="5" class="empty">Nothing to show for this filter.</td></tr>`}
+$('#sum').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;filt=filt===b.dataset.f?'all':b.dataset.f;draw()});
+$('#flt').addEventListener('input',draw);
+$('#tb').addEventListener('change',e=>{const t=e.target,id=t.dataset.id;if(!id)return;(REV[id]=REV[id]||{})[t.dataset.k]=t.value});
+function csv(){const c=v=>`"${String(v??'').replace(/"/g,'""')}"`,D=DATA.company;
+ const head=[['Company',D.name],['Number',D.number],['Period',`${$('#ps').value} to ${$('#pe').value}`],['Companies House data at',new Date(DATA.fetched).toLocaleString('en-GB')],['Ledger names checked',LEDGER.length],['Related party note added',NOTE.trim()?'Yes':'No'],['Prepared',new Date().toLocaleDateString('en-GB')+' (FinQuant Labs related party finder; reviewer conclusions below)'],[]];
+ const cols=['Party','Company number','Category','Relationship (Companies House)','Ledger matches','Ledger total','In the note','Result','Explanation','Reviewer conclusion','Reviewer note'];
+ const lines=PARTIES.map(p=>{const rv=REV[p.id]||{};return[p.name,p.number||'',CAT[p.cat],p.why.join(' | '),p.hits.map(h=>h.name+(h.amt!=null?' '+h.amt:'')+(h.m===1?' (possible)':'')).join(' | '),p.hits.length?p.tot:'',p.note===null?'':p.note,RES[p.st],p.msg,rv.c?CONC[rv.c]:'',rv.n||'']});
+ return '﻿'+[...head.map(r=>r.map(c).join(',')),cols.map(c).join(','),...lines.map(r=>r.map(c).join(','))].join('\r\n')}
+$('#exp').addEventListener('click',()=>{if(!DATA){$('#expst').textContent='Find a company first.';return}const u=URL.createObjectURL(new Blob([csv()],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=(DATA.company.name.replace(/[^A-Za-z0-9 ._-]/g,'').trim()||'Company')+' related parties.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);$('#expst').textContent='Workpaper downloaded.'});
+$('#cpy').addEventListener('click',async()=>{const d=PARTIES.filter(p=>p.st==='diff'||p.st==='warn');const t=d.length?d.map(p=>`${RES[p.st]}: ${p.name} (${CAT[p.cat]}) – ledger: ${p.hits.map(h=>h.name+(h.amt!=null?' '+fmt(h.amt):'')).join('; ')}`).join('\n'):'No items to check.';
+ try{await navigator.clipboard.writeText(t);$('#expst').textContent=`Copied ${d.length} item${d.length===1?'':'s'}.`}catch(e){$('#expst').textContent='Copy was blocked by the browser.'}});
+draw();
+}
+</script>
+</body></html>
