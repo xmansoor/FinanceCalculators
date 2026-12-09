@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lease contract analyser: IFRS 16, ASC 842 and FRS 102 lease schedules and journals | FinQuant Labs</title>
+<meta name="description" content="Upload a lease agreement: AI reads the terms, then ordinary code decides the lease term, sorts fixed, index-linked and variable payments, discounts at your IBR and builds the liability and right-of-use schedules, journals and a judgement memo under IFRS 16, ASC 842 or FRS 102.">
+<link rel="canonical" href="https://finquantlabs.live/lease.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FinQuant Labs">
+<meta property="og:title" content="Lease contract analyser: IFRS 16, ASC 842 and FRS 102 | FinQuant Labs">
+<meta property="og:description" content="AI reads the lease; code decides the term, the payments, the schedules and the journals, with every judgement shown and every one changeable.">
+<meta property="og:url" content="https://finquantlabs.live/lease.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:site" content="@finquantlabs">
+<style>
+:root{--bg:#eef1f0;--card:#fff;--ink:#12241f;--mut:#5d6d68;--line:#d6ddda;--eq:#0b6e5c;--warn:#9a5b00;--bad:#b3261e;--ok:#1e7a4f;--soft:#f6f8f7;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1614;--card:#16211e;--ink:#e6eeeb;--mut:#93a39d;--line:#2a3833;--eq:#3fc2a6;--warn:#e8a64a;--bad:#ff8a80;--ok:#5fd39b;--soft:#1b2926}}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1120px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:0 0 4px;font-weight:600}h2{font-size:16px;margin:0 0 10px;font-weight:600}h3{font-size:14.5px;margin:16px 0 6px;font-weight:600}
+.sub{color:var(--mut);margin:0 0 14px;max-width:80ch}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab,button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:6px;cursor:pointer;min-height:40px}
+a.tab{text-decoration:none;display:inline-flex;align-items:center}
+button:disabled{opacity:.45;cursor:not-allowed}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--eq);outline-offset:1px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-bottom:14px}
+.card h2 .n{color:var(--mut);font-weight:500;font-size:13.5px;margin-left:8px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+textarea{min-height:100px;resize:vertical;font-size:13.5px}
+.f{display:grid;gap:5px;font-size:13.5px;color:var(--mut);align-content:start}.f small{font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 16px;align-items:start}
+.note{color:var(--mut);font-size:13px;margin:8px 0 0}
+.go{background:#2f6bff;color:#fff;border-color:transparent;font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--line);min-height:38px;padding:7px 14px}.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:#2f6bff;color:#fff}
+.drop{display:grid;place-items:center;text-align:center;gap:6px;border:2px dashed var(--line);border-radius:12px;padding:20px 16px;cursor:pointer}
+.drop.on{border-color:var(--eq)}.drop b{font-size:16px}
+details.pst{margin-top:10px}details.pst summary{cursor:pointer;color:var(--mut);font-size:13.5px}
+.st{font-weight:600;font-size:13.5px;margin:8px 0 0}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ed td input,.ed td select{font-size:13.5px;padding:5px 6px;min-width:84px}
+.ed td.w input{min-width:150px}
+.tw{overflow-x:auto}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px}
+.big div{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.big span{display:block;font-size:12px;color:var(--mut)}.big b{display:block;font-size:22px;line-height:1.25;font-variant-numeric:tabular-nums}.big small{color:var(--mut);font-size:12px}
+.set{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(200px,2.4fr) minmax(170px,1.2fr);gap:10px 14px;padding:10px 0;border-bottom:1px solid var(--line);align-items:start}
+.set:last-child{border-bottom:0}.set b{font-weight:600}.set .why{font-size:13px;color:var(--mut)}.set .why q{display:block;font-style:italic;margin-top:3px;color:var(--ink);opacity:.85}
+.set select{font-size:14px;padding:6px 8px}
+@media (max-width:720px){.set{grid-template-columns:1fr}}
+.by{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:99px;border:1px solid currentColor;margin-left:6px;vertical-align:1px}
+.by.a{color:var(--eq)}.by.r{color:var(--warn)}.by.n{color:var(--bad)}
+.w{color:var(--warn)}.bad{color:var(--bad)}
+ul.warn{margin:0 0 12px;padding-left:20px;color:var(--warn);font-size:13.5px}
+.memo div{padding:10px 0;border-bottom:1px solid var(--line)}.memo div:last-child{border-bottom:0}
+.memo b{display:block}.memo p{margin:3px 0 0;font-size:13.5px}.memo small{color:var(--mut);font-size:12.5px;display:block;margin-top:3px}.memo q{display:block;font-style:italic;font-size:13px;margin-top:3px}
+.jr td{border:0;padding:2px 6px}.jr tr.h td{padding-top:12px;font-weight:600;border-top:1px solid var(--line)}
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid currentColor;white-space:nowrap}
+.in{color:var(--ok)}.out{color:var(--mut)}
+.lk{background:none;border:0;padding:0;min-height:0;color:var(--eq);text-decoration:underline;font-size:13px;cursor:pointer}
+[hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="site.css">
+<script src="site.js" data-active="audit" defer></script>
+</head>
+<body><main>
+<nav class="tabs" aria-label="Audit Intelligence tools"><span class="grp">Audit Intelligence tools</span><a class="tab" href="disclosure.html">FRS 102 disclosure checklist</a><a class="tab" href="consistency.html">Accounts consistency checker</a><a class="tab" href="lease.html" aria-current="page">Lease contract analyser</a><a class="tab" href="size.html">Size and audit exemption</a><a class="tab" href="related.html">Related party finder</a><a class="tab" href="journals.html">Journal entry tester</a><a class="tab" href="tax.html">Tax note checker</a><a class="tab" href="addin.html">Excel add-in</a></nav>
+<h1>Lease contract analyser</h1>
+<p class="sub">Add a lease agreement. The AI reads its terms and quotes the clause for each one. Ordinary code then decides the lease term, sorts each payment (fixed, index-linked, variable, non-lease), discounts at your rate, and builds the liability and right-of-use schedules, journals, maturity analysis and a judgement memo. Every judgement is shown with its criteria, and you can change any of them.</p>
+
+<div class="card">
+ <h2>1. Standard and agreement</h2>
+ <div class="row" style="margin-top:0"><span class="f" style="display:inline">Reporting under</span>
+  <div class="seg" id="stdSeg" role="group" aria-label="Reporting standard"><button data-v="ifrs" aria-pressed="true">IFRS 16</button><button data-v="asc" aria-pressed="false">US GAAP (ASC 842)</button><button data-v="frs" aria-pressed="false">FRS 102 Section 20</button></div></div>
+ <p class="note" id="stdNote"></p>
+ <div class="grid" style="margin-top:12px">
+  <div>
+   <label class="drop" id="drop"><input type="file" id="file" accept="application/pdf" hidden><b>Choose or drop the lease (PDF)</b><span class="note" style="margin:0">Read in your browser. Only its text is sent to the AI for reading, and it isn't stored.</span></label>
+   <details class="pst"><summary>Or paste the text</summary><textarea id="paste" placeholder="Paste the full text of the lease, including the schedules" aria-label="Lease text"></textarea></details>
+   <p id="st" class="st">No agreement added yet.</p>
+  </div>
+  <div>
+   <div class="row" style="margin-top:0"><button class="go" id="read" disabled>Read the agreement</button><span id="prog" class="note" style="margin:0"></span></div>
+   <p class="note">Sign-in required. Uses one call from your free daily AI allowance.</p>
+   <div class="row"><button id="manual">Enter the terms myself</button><button id="sample">Try a sample lease</button></div>
+   <p class="note">No AI needed for these: type the terms in, or load a worked example office lease.</p>
+  </div>
+ </div>
+</div>
+
+<div id="work" hidden>
+<div class="card" id="termsCard">
+ <h2>2. Terms read from the agreement<span class="n">Check each against the clause and correct anything misread</span></h2>
+ <div id="parties" class="note" style="margin:0 0 10px"></div>
+ <div class="grid">
+  <label class="f">Commencement date<input type="date" id="tCom"><small id="tComQ"></small></label>
+  <label class="f">End of the non-cancellable period<input type="date" id="tEnd"><small id="tEndQ"></small></label>
+  <label class="f">Currency<input id="tCur" maxlength="6"></label>
+ </div>
+ <h3>Payments</h3>
+ <div class="tw"><table class="ed"><thead><tr><th>Description</th><th>Type</th><th class="n">Amount per period</th><th>Frequency</th><th>Timing</th><th>From</th><th>To</th><th class="n">Fixed uplift %</th><th class="n">Every (months)</th><th>Clause</th><th></th></tr></thead><tbody id="lines"></tbody></table></div>
+ <div class="row"><button id="addLine">Add a payment</button></div>
+ <h3>Options in the agreement</h3>
+ <div class="tw"><table class="ed"><thead><tr><th>Type</th><th>Held by</th><th>Takes effect</th><th>New end (extension)</th><th class="n">Price / penalty</th><th class="n">Extension rent</th><th>Clause</th><th></th></tr></thead><tbody id="opts"></tbody></table></div>
+ <div class="row"><button id="addOpt">Add an option</button></div>
+ <div id="aiNotes"></div>
+</div>
+
+<div class="card" id="askCard">
+ <h2>3. Facts outside the agreement<span class="n">The agreement can't answer these, so they come from you</span></h2>
+ <div class="grid">
+  <label class="f">Discount rate source<select id="aSrc"><option value="ibr">Incremental borrowing rate</option><option value="implicit">Rate implicit in the lease</option><option value="rf">Risk-free rate (ASC 842 private companies)</option><option value="manual">Other rate</option></select><small id="aSrcQ"></small></label>
+  <label class="f">Discount rate (% a year)<input id="aRate" inputmode="decimal" placeholder="e.g. 6.5"><small><a href="ibr.html" target="_blank" rel="noopener">Work out an IBR with the IBR calculator</a></small></label>
+  <label class="f">Date the asset was actually made available<input type="date" id="aAccess"><small>Leave blank if it is the commencement date</small></label>
+  <label class="f">Initial direct costs paid by the lessee<input id="aIdc" inputmode="decimal" placeholder="0"></label>
+  <label class="f">Present value of reinstatement costs<input id="aRest" inputmode="decimal" placeholder="0"><small id="aRestQ">Only if the agreement requires reinstatement</small></label>
+  <label class="f">Amount expected to be payable under a residual value guarantee<input id="aRvg" inputmode="decimal" placeholder="0"></label>
+  <label class="f">Useful life of the asset (months)<input id="aLife" inputmode="numeric" placeholder="optional"></label>
+  <label class="f" data-std="asc">Remaining economic life (months, ASC test c)<input id="aEcon" inputmode="numeric"></label>
+  <label class="f" data-std="asc">Fair value of the asset (ASC test d)<input id="aFv" inputmode="decimal"></label>
+  <label class="f" data-std="ifrs frs">Value of the asset when new (low-value test)<input id="aNew" inputmode="decimal" placeholder="optional"></label>
+  <label class="f">Year-end month<select id="aYem"></select></label>
+  <label class="f">Journals for each<select id="aFreq"><option value="year">Year</option><option value="quarter">Quarter</option><option value="month">Month</option></select></label>
+ </div>
+ <h3>Later changes (remeasurements)</h3>
+ <p class="note" style="margin-top:0">Add a rent review outcome, an index uplift or a change in the lease term. Under IFRS 16 and FRS 102 an index change remeasures the liability at the unchanged rate; under ASC 842 it does not, and the change in rent becomes variable lease cost.</p>
+ <div class="tw"><table class="ed"><thead><tr><th>Date it takes effect</th><th>Change</th><th>Payment line</th><th class="n">New amount per period</th><th>New end date</th><th class="n">Revised rate %</th><th></th></tr></thead><tbody id="evs"></tbody></table></div>
+ <div class="row"><button id="addEv">Add a change</button></div>
+</div>
+
+<div class="card" id="setCard">
+ <h2>4. Judgements and settings<span class="n">What the analyser decided, the criteria it used and the clause it relied on. Change any of them: everything recalculates.</span></h2>
+ <div id="sets"></div>
+</div>
+
+<div class="card" id="resCard">
+ <h2>5. Results<span class="n" id="resN"></span></h2>
+ <ul class="warn" id="warn" hidden></ul>
+ <div class="big" id="big"></div>
+ <div class="row" style="margin:0 0 6px"><button class="go" id="xl">Download Excel (values)</button><button id="doc">Download memo (Word)</button><button id="cp">Copy journals</button><span id="dlst" class="note" style="margin:0"></span></div>
+ <h3>Payments found and how each is treated</h3>
+ <div class="tw"><table><thead><tr><th>Payment</th><th>Type</th><th>Treatment</th><th>Why</th><th>Change</th></tr></thead><tbody id="pays"></tbody></table></div>
+ <h3>Schedule <select id="view" style="width:auto;font-size:14px;padding:4px 8px;margin-left:8px"><option value="p">By reporting period</option><option value="m">Month by month</option></select></h3>
+ <div class="tw"><table id="sch"></table></div>
+ <h3>Suggested journals</h3>
+ <div class="tw"><table class="jr" id="jr"></table></div>
+ <h3>Maturity analysis (undiscounted lease payments after each year end)</h3>
+ <div class="tw"><table id="mat"></table></div>
+ <h3>Judgement memo</h3>
+ <div class="memo" id="memo"></div>
+</div>
+</div>
+<p class="note">How it works: the AI only reads the agreement and quotes the words it relied on. The rules that decide the accounting are written out in code from IFRS 16, ASC 842 and FRS 102 Section 20, and every number is calculated by code. The AI can misread a term, so check each one against its clause. This tool supports your judgement; it doesn't replace it.</p>
+</main>
+<script src="lib/pdf.min.js" defer></script>
+<script src="lib/xlsx.full.min.js" defer></script>
+<script src="lib/lease.js"></script>
+<script src="signin.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const L=FQLease,fm=n=>n==null||!isFinite(n)?'':(Math.round(n*100)/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pn=v=>{v=String(v??'').replace(/[,£$€\s]/g,'');if(/^\(.*\)$/.test(v))v='-'+v.slice(1,-1);return v===''||!isFinite(+v)?null:+v};
+const NAT=L.NATURES,FQ={monthly:'Monthly',quarterly:'Quarterly',half:'Half-yearly',annual:'Annual',once:'Once'};
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+let T=null,TEXT='',RES=null,AI={};
+const S={std:'ifrs',isLease:'yes',components:'separate',shortTerm:'auto',lowValue:'off',ascClass:'auto',floorAsFixed:true,vatIrrecoverable:false,ownershipTransfer:false,specialised:false,events:[]};
+$('#aYem').innerHTML=MON.map((m,i)=>`<option value="${i+1}"${i==11?' selected':''}>${m}</option>`).join('');
+
+// ---------- standard
+const NOTE={ifrs:'IFRS 16: one lessee model (interest plus depreciation). Index changes remeasure the liability. Short-term and low-value exemptions available.',
+ asc:'ASC 842: finance or operating lease for the lessee. An operating lease gives one straight-line cost. Index changes alone do not remeasure. No low-value exemption; private companies may use a risk-free rate.',
+ frs:'FRS 102 Section 20 (periods beginning on or after 1 January 2026): an IFRS 16-style model with simplifications, including the obtainable borrowing rate. Paragraph references are to the section only.'};
+function setStd(v){S.std=v;$$('#stdSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));$('#stdNote').textContent=NOTE[v];
+ $$('[data-std]').forEach(e=>e.hidden=!e.dataset.std.split(' ').includes(v));
+ $('#aSrc option[value=ibr]').textContent=v==='frs'?'Obtainable borrowing rate':'Incremental borrowing rate';calc()}
+$$('#stdSeg button').forEach(b=>b.onclick=()=>setStd(b.dataset.v));
+
+// ---------- reading the PDF (in the browser)
+function setText(t,label){TEXT=t;$('#st').textContent=`${label}: ${t.length.toLocaleString('en-GB')} characters.`+(t.length<300?' Very little text: if it is a scan, paste the text instead.':'')+(t.length>250000?' Only the first 250,000 characters will be read.':'');$('#read').disabled=t.length<300}
+async function readPdf(f){$('#st').textContent='Reading the PDF…';
+ try{if(!window.pdfjsLib)throw new Error('the PDF reader is still loading');pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;let out='';
+  for(let i=1;i<=pdf.numPages;i++){const c=await (await pdf.getPage(i)).getTextContent();let t='',ly=null;for(const it of c.items){const y=it.transform?it.transform[5]:null;if(ly!==null&&y!==null&&Math.abs(y-ly)>2)t+='\n';else if(t&&!t.endsWith(' '))t+=' ';t+=it.str;ly=y}out+=`\n=== Page ${i} ===\n`+t.replace(/[ \t]+/g,' ').trim()}
+  setText(out,f.name)}catch(e){$('#st').textContent='Could not read that PDF ('+e.message+'). Paste the text instead.'}}
+$('#file').onchange=e=>{const f=e.target.files[0];if(f)readPdf(f)};
+const dz=$('#drop');['dragover','dragenter'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('on')}));['dragleave','drop'].forEach(t=>dz.addEventListener(t,()=>dz.classList.remove('on')));
+dz.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)readPdf(f)});
+$('#paste').oninput=e=>setText(e.target.value.trim(),'Pasted text');
+
+const ERR={sign_in_required:'Please sign in to read the agreement.',ai_daily_limit:'You have used today’s AI allowance. Try again tomorrow, or enter the terms yourself.',ai_site_limit:'The AI has reached its daily limit for the whole site. Try again tomorrow.',daily_limit:'Daily limit reached.',ai_not_configured:'The AI reading is not switched on yet on this site. You can enter the terms yourself.',ai_busy:'The AI service is busy: try again in a minute.',ai_too_long:'The agreement was too long to read in one go.',too_much_text:'The agreement is too long.',too_little_text:'There is too little text to read.',ai_failed:'The AI request failed.'};
+$('#read').onclick=async()=>{const b=$('#read');b.disabled=true;$('#prog').textContent='Reading the agreement (about 30 to 60 seconds)…';
+ try{const r=await fetch('/api/lease',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:TEXT.slice(0,250000)})});const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(ERR[j.error]||('error '+r.status));load(j.terms,'ai');$('#prog').textContent='Done: check the terms below.'}
+ catch(e){$('#prog').textContent=e.message}finally{b.disabled=TEXT.length<300}};
+$('#manual').onclick=()=>load({dates:{},lines:[{id:'L1',desc:'Rent',nature:'fixed',amount:null,freq:'quarterly',timing:'advance'}],options:[]},'manual');
+$('#sample').onclick=()=>{load(SAMPLE,'sample');$('#aRate').value='6.5';$('#aRest').value='25000';calc()};
+
+// ---------- the terms
+function load(t,how){T=JSON.parse(JSON.stringify(t));T.lines=(T.lines||[]).map((l,i)=>({...l,id:l.id||'L'+(i+1)}));T.options=(T.options||[]).map((o,i)=>({...o,id:o.id||'O'+(i+1),aiInclude:o.reasonablyCertain===true,include:o.reasonablyCertain===true}));
+ AI={how};Object.assign(S,{isLease:'yes',components:'separate',shortTerm:'auto',lowValue:'off',ascClass:'auto',floorAsFixed:true,vatIrrecoverable:false,specialised:false,events:[]});
+ ['#aRate','#aAccess','#aIdc','#aRest','#aRvg','#aLife','#aEcon','#aFv','#aNew'].forEach(id=>$(id).value='');$('#aSrc').value='ibr';$('#aSrcQ').textContent='';$('#work').hidden=false;
+ const d=T.dates||{};$('#tCom').value=d.commencement||'';$('#tEnd').value=d.endDate||'';$('#tCur').value=T.currency||'';
+ $('#tComQ').textContent=d.clause?`Clause ${d.clause}`:'';$('#tEndQ').textContent=d.quote?`“${d.quote}”`:'';
+ const p=T.parties||{};$('#parties').textContent=[p.lessor&&'Lessor: '+p.lessor,p.lessee&&'Lessee: '+p.lessee,T.asset&&T.asset.description&&'Asset: '+T.asset.description].filter(Boolean).join(' · ');
+ if(T.implicitRate){$('#aSrc').value='implicit';$('#aRate').value=+(T.implicitRate*100).toFixed(4);$('#aSrcQ').textContent='The agreement states an implicit rate.'}
+ $('#aRestQ').textContent=T.restoration&&T.restoration.required?`The agreement requires reinstatement (clause ${T.restoration.clause||'?'}): enter the present value of the expected cost.`:'Only if the agreement requires reinstatement';
+ if(T.rvg&&T.rvg.amount&&!T.lines.some(l=>l.nature==='rvg'))T.lines.push({id:'L'+(T.lines.length+1),desc:'Residual value guarantee',nature:'rvg',amount:T.rvg.amount,freq:'once',clause:T.rvg.clause,quote:T.rvg.quote});
+ S.ownershipTransfer=!!T.ownershipTransfer;
+ $('#aiNotes').innerHTML=(T.notes||[]).length?'<h3>Points the AI flagged</h3><ul class="warn">'+T.notes.map(n=>`<li>${esc(n)}</li>`).join('')+'</ul>':'';
+ drawTerms();calc();$('#termsCard').scrollIntoView({behavior:'smooth'})}
+const opt=(o,v)=>Object.entries(o).map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${esc(t)}</option>`).join('');
+function drawTerms(){
+ $('#lines').innerHTML=T.lines.map((l,i)=>`<tr data-i="${i}"><td class="w"><input data-f="desc" value="${esc(l.desc)}"></td><td><select data-f="nature">${opt(NAT,l.nature)}</select></td><td><input data-f="amount" class="n" inputmode="decimal" value="${l.amount??''}"></td><td><select data-f="freq">${opt(FQ,l.freq)}</select></td><td><select data-f="timing">${opt({advance:'In advance',arrears:'In arrears'},l.timing)}</select></td><td><input type="date" data-f="start" value="${l.start||''}"></td><td><input type="date" data-f="end" value="${l.end||''}"></td><td><input data-f="escPct" inputmode="decimal" value="${l.escalation?+(l.escalation.pct*100).toFixed(4):''}" placeholder="${l.nature==='index'&&l.floorPct?'floor '+(l.floorPct*100)+'%':''}"></td><td><input data-f="escEvery" inputmode="numeric" value="${l.escalation?l.escalation.every:(l.reviewEvery||'')}"></td><td title="${esc(l.quote||'')}">${esc(l.clause||'')}${l.quote?' <button class="lk" data-q="'+i+'">quote</button>':''}</td><td><button class="lk" data-del="${i}">remove</button></td></tr>`).join('')||'<tr><td colspan="11" class="note">No payments yet.</td></tr>';
+ $('#opts').innerHTML=T.options.map((o,i)=>`<tr data-o="${i}"><td><select data-f="type">${opt({extend:'Extension',break:'Break',purchase:'Purchase'},o.type)}</select></td><td><select data-f="who">${opt({lessee:'Lessee',lessor:'Lessor',both:'Both'},o.who)}</select></td><td><input type="date" data-f="date" value="${o.date||''}"></td><td><input type="date" data-f="newEnd" value="${o.newEnd||''}"></td><td><input data-f="pp" inputmode="decimal" value="${o.type==='purchase'?(o.price??''):(o.penalty??'')}"></td><td><input data-f="rent" inputmode="decimal" value="${o.rent&&o.rent.amount||''}" placeholder="as before"></td><td title="${esc(o.quote||'')}">${esc(o.clause||'')}</td><td><button class="lk" data-delo="${i}">remove</button></td></tr>`).join('')||'<tr><td colspan="8" class="note">No options.</td></tr>';
+ $('#evs').innerHTML=S.events.map((e,i)=>`<tr data-e="${i}"><td><input type="date" data-f="date" value="${e.date||''}"></td><td><select data-f="type">${opt({rent:'Index uplift / rent change',review:'Open-market review agreed',term:'Change in lease term'},e.type)}</select></td><td><select data-f="lineId">${opt(Object.fromEntries(T.lines.map(l=>[l.id,l.desc||l.id])),e.lineId)}</select></td><td><input data-f="amount" inputmode="decimal" value="${e.amount??''}"></td><td><input type="date" data-f="newEnd" value="${e.newEnd||''}"></td><td><input data-f="newRate" inputmode="decimal" value="${e.newRate!=null&&e.newRate!==''?+(e.newRate*100).toFixed(4):''}"></td><td><button class="lk" data-dele="${i}">remove</button></td></tr>`).join('')||'<tr><td colspan="7" class="note">None.</td></tr>';
+}
+$('#lines').addEventListener('input',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;const l=T.lines[+tr.dataset.i],f=e.target.dataset.f,v=e.target.value;
+ if(f==='amount')l.amount=pn(v);else if(f==='escPct'||f==='escEvery'){const p=pn(tr.querySelector('[data-f=escPct]').value),n=pn(tr.querySelector('[data-f=escEvery]').value);
+  if(l.nature==='index'){l.reviewEvery=n;if(p!=null)l.floorPct=p/100}else l.escalation=p&&n?{pct:p/100,every:n,from:l.escalation&&l.escalation.from||''}:null}
+ else l[f]=v;calc()});
+$('#lines').addEventListener('change',e=>{if(e.target.dataset.f==='nature'){drawTerms()}});
+$('#lines').addEventListener('click',e=>{if(e.target.dataset.del!=null){T.lines.splice(+e.target.dataset.del,1);drawTerms();calc()}if(e.target.dataset.q!=null){const l=T.lines[+e.target.dataset.q];alertBox(`Clause ${l.clause||'?'}: “${l.quote}”`)}});
+$('#opts').addEventListener('input',e=>{const tr=e.target.closest('tr[data-o]');if(!tr)return;const o=T.options[+tr.dataset.o],f=e.target.dataset.f,v=e.target.value;
+ if(f==='pp'){if(o.type==='purchase')o.price=pn(v);else o.penalty=pn(v)}else if(f==='rent')o.rent=pn(v)?{amount:pn(v),freq:(T.lines.find(l=>l.nature==='fixed')||{}).freq||'quarterly',timing:'advance'}:null;else o[f]=v;calc()});
+$('#opts').addEventListener('click',e=>{if(e.target.dataset.delo!=null){T.options.splice(+e.target.dataset.delo,1);drawTerms();calc()}});
+$('#evs').addEventListener('input',e=>{const tr=e.target.closest('tr[data-e]');if(!tr)return;const ev=S.events[+tr.dataset.e],f=e.target.dataset.f,v=e.target.value;
+ if(f==='amount')ev.amount=pn(v);else if(f==='newRate')ev.newRate=pn(v)==null?'':pn(v)/100;else ev[f]=v;calc()});
+$('#evs').addEventListener('click',e=>{if(e.target.dataset.dele!=null){S.events.splice(+e.target.dataset.dele,1);drawTerms();calc()}});
+$('#addLine').onclick=()=>{T.lines.push({id:'L'+(Date.now()%1e6),desc:'',nature:'fixed',amount:null,freq:'quarterly',timing:'advance'});drawTerms()};
+$('#addOpt').onclick=()=>{T.options.push({id:'O'+(Date.now()%1e6),type:'extend',who:'lessee',include:false});drawTerms();calc()};
+$('#addEv').onclick=()=>{S.events.push({type:'rent',date:'',lineId:(T.lines.find(l=>['index','review','rate'].includes(l.nature))||T.lines[0]||{}).id});drawTerms()};
+['#tCom','#tEnd','#tCur','#aSrc','#aRate','#aAccess','#aIdc','#aRest','#aRvg','#aLife','#aEcon','#aFv','#aNew','#aYem','#aFreq'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='#tCom'||id==='#tEnd'){T.dates=T.dates||{};T.dates[id==='#tCom'?'commencement':'endDate']=$(id).value}calc()}));
+function alertBox(t){const d=document.createElement('div');d.className='card';d.style.cssText='position:fixed;left:50%;top:20%;transform:translateX(-50%);max-width:560px;z-index:50;box-shadow:0 10px 40px rgba(0,0,0,.25)';d.innerHTML=`<p style="margin:0 0 10px">${esc(t)}</p><button>Close</button>`;d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d)}
+
+// ---------- settings panel: each judgement with criteria, the clause and a toggle
+const BY=b=>b==='reviewer'?'<span class="by r">changed by you</span>':b==='needs'?'<span class="by n">needs your input</span>':'<span class="by a">from the agreement</span>';
+function sel(id,o,v){return `<select data-s="${id}">${opt(o,v)}</select>`}
+function drawSets(r){
+ const q=(c,qt)=>c||qt?`<q>${c?'Clause '+esc(c)+': ':''}${qt?'“'+esc(qt)+'”':''}</q>`:'';const a=T.asset||{},ct=T.control||{},std=S.std;let h='';
+ const row=(t,by,why,ctl)=>h+=`<div class="set"><div><b>${t}</b>${BY(by)}</div><div class="why">${why}</div><div>${ctl}</div></div>`;
+ row('Reporting standard','reviewer',esc(NOTE[std]),sel('std',{ifrs:'IFRS 16',asc:'ASC 842',frs:'FRS 102 Section 20'},std));
+ const ok=a.identified!==false&&ct.lesseeDirectsUse!==false;
+ row('Is it a lease?',S.isLease!=='yes'?'reviewer':'analyser',`Criteria: an identified asset with no substantive substitution right, and the lessee directs its use and gets substantially all its benefits. ${a.identified===false?'<span class="bad">The agreement may not identify a specific asset.</span>':''}${a.substitution?' Substitution: '+esc(a.substitution.replace(/\.\s*$/,''))+'.':''}${ct.basis?' '+esc(ct.basis):''}${q(a.clause,a.quote)}`,sel('isLease',{yes:'Lease',no:'Not a lease'},S.isLease)+(ok?'':'<small class="w">Check: the reading suggests it may not be a lease.</small>'));
+ const comps=(T.components||[]).filter(c=>c.name);
+ row('Non-lease components',S.components!=='separate'?'reviewer':'analyser',`Criteria: services that transfer a separate good or service (e.g. maintenance, service charge) are separated unless you elect to combine them with the lease. ${comps.length?'Found: '+comps.map(c=>esc(c.name)+(c.price?' ('+fm(c.price)+')':'')).join(', ')+'.':'None priced separately in the agreement.'}`,sel('components',{separate:'Separate them',combine:'Combine with the lease (practical expedient)'},S.components));
+ T.options.forEach((o,i)=>{if(o.type==='purchase'){row('Purchase option'+(o.date?' from '+o.date:''),o.include!==o.aiInclude?'reviewer':'analyser',`Criteria: included only if the lessee is reasonably certain to buy (e.g. a bargain price, or the asset is essential to its operations). ${esc(o.reason||'')}${q(o.clause,o.quote)}`,sel('opt'+i,{y:'Reasonably certain to buy',n:'Not reasonably certain'},o.include?'y':'n'));return}
+  const t=o.type==='extend'?'Extension option'+(o.newEnd?' to '+o.newEnd:''):'Break option'+(o.date?' on '+o.date:'');
+  if(o.who==='lessor'){row(t+' (lessor)','analyser','Held by the lessor only, so it does not change the lease term: the lessee cannot choose it.'+q(o.clause,o.quote),'<small class="note">No choice to make</small>');return}
+  row(t,o.include!==o.aiInclude?'reviewer':'analyser',`Criteria: reasonably certain ${o.type==='extend'?'to extend':'to exercise the break'}, considering contractual terms against market rates, significant leasehold improvements, the cost of ending the lease (relocation, penalties) and how important the asset is to the business. ${o.type==='break'&&o.penalty?'Penalty: '+fm(o.penalty)+'. ':''}${esc(o.reason||'')}${q(o.clause,o.quote)}`,
+   sel('opt'+i,o.type==='extend'?{y:'Include the extension',n:'Exclude'}:{y:'Assume the break is exercised',n:'Assume it is not'},o.include?'y':'n'))});
+ const src=$('#aSrc').value;row(std==='frs'&&src==='ibr'?'Discount rate (obtainable borrowing rate)':'Discount rate',$('#aRate').value?(src==='implicit'&&T.implicitRate?'analyser':'reviewer'):'needs',
+  `Criteria: the rate implicit in the lease if it can be readily determined; otherwise ${std==='frs'?'the lessee’s obtainable borrowing rate (what it would pay to borrow, over a similar term, an amount similar to the total undiscounted lease payments)':'the lessee’s incremental borrowing rate (similar term, security and amount, in a similar economic environment)'}${std==='asc'?'. Private companies may elect a risk-free rate.':'.'}`,'<a class="lk" href="#askCard">Set in section 3</a>');
+ if(std!=='asc')row('Low-value asset',S.lowValue==='on'?'reviewer':'analyser','Criteria: the asset is of low value when new (about US$5,000 or less is a common reference), judged on the asset alone; not available if the asset is highly dependent on other assets. Off unless you choose it.'+($('#aNew').value?' Value when new: '+esc($('#aNew').value)+'.':''),sel('lowValue',{off:'Not low value',on:'Apply the exemption'},S.lowValue));
+ row('Short-term lease',S.shortTerm!=='auto'?'reviewer':'analyser',`Criteria: lease term of 12 months or less, with no purchase option${std==='asc'?' reasonably certain to be exercised':''}. Lease term here: ${r?r.term.months+' months':'?'}; ${r&&r.shortOK?'qualifies':'does not qualify'}.`,sel('shortTerm',{auto:'Apply if it qualifies',off:'Do not apply'},S.shortTerm==='on'?'auto':S.shortTerm));
+ const fl=T.lines.some(l=>l.nature==='index'&&l.floorPct);
+ if(fl)row('Index floor','analyser','The index-linked rent has a minimum uplift (a floor). The minimum increase cannot be avoided, so it is an in-substance fixed payment.',sel('floorAsFixed',{y:'Treat the floor uplift as fixed',n:'Ignore the floor'},S.floorAsFixed?'y':'n'));
+ if(T.lines.some(l=>l.nature==='vat'))row('VAT on rent',S.vatIrrecoverable?'reviewer':'analyser','Recoverable VAT is not a lease payment. Irrecoverable VAT is a policy choice: some include it in the liability, others expense it as paid.',sel('vat',{n:'Recoverable: exclude',y:'Irrecoverable: include'},S.vatIrrecoverable?'y':'n'));
+ row('Ownership transfer',S.ownershipTransfer!==!!T.ownershipTransfer?'reviewer':'analyser','Whether ownership of the asset passes to the lessee by the end of the term. If it does, the asset is depreciated over its useful life.',sel('own',{n:'No transfer',y:'Ownership transfers'},S.ownershipTransfer?'y':'n'));
+ if(std==='asc'&&r&&r.asc){const t=r.asc.tests.map(x=>`(${x.k}) ${esc(x.t)}: <b>${x.r===null?'not tested':x.r?'met':'not met'}</b>${x.d?' ('+esc(x.d)+')':''}`).join('<br>');
+  row('Classification (ASC 842)',S.ascClass!=='auto'?'reviewer':r.asc.unknown.length?'needs':'analyser','Finance lease if any one test is met; otherwise operating.<br>'+t,sel('specialised',{n:'Asset not specialised',y:'Specialised (no alternative use)'},S.specialised?'y':'n')+sel('ascClass',{auto:'Use the tests',finance:'Finance lease',operating:'Operating lease'},S.ascClass))}
+ $('#sets').innerHTML=h}
+$('#sets').addEventListener('change',e=>{const k=e.target.dataset.s,v=e.target.value;if(!k)return;
+ if(k==='std')return setStd(v);if(k.startsWith('opt')){T.options[+k.slice(3)].include=v==='y'}
+ else if(k==='floorAsFixed')S.floorAsFixed=v==='y';else if(k==='vat')S.vatIrrecoverable=v==='y';else if(k==='own')S.ownershipTransfer=v==='y';else if(k==='specialised')S.specialised=v==='y';else S[k]=v;calc()});
+
+// ---------- run
+function input(){const com=$('#aAccess').value||$('#tCom').value;
+ return {std:S.std,commencement:com,endDate:$('#tEnd').value,rate:{annual:(pn($('#aRate').value)??NaN)/100,source:$('#aSrc').value},
+  lines:T.lines,options:T.options,events:S.events.filter(e=>e.date),
+  idc:pn($('#aIdc').value)||0,restorationPV:pn($('#aRest').value),rvgExpected:pn($('#aRvg').value),usefulLife:pn($('#aLife').value),
+  ownershipTransfer:S.ownershipTransfer,asc:{econLife:pn($('#aEcon').value),fairValue:pn($('#aFv').value),specialised:S.specialised},ascClass:S.ascClass==='auto'?'':S.ascClass,
+  shortTerm:S.shortTerm==='off'?'off':'',lowValue:S.lowValue,components:S.components,floorAsFixed:S.floorAsFixed,vatIrrecoverable:S.vatIrrecoverable,
+  yem:+$('#aYem').value,freq:$('#aFreq').value,isLease:{override:S.isLease==='no'?'no':'',basis:[T.asset&&T.asset.substitution,T.control&&T.control.basis].filter(Boolean).join(' '),quote:T.asset&&T.asset.quote}}}
+let tm=null;function calc(){clearTimeout(tm);tm=setTimeout(run,120)}
+function run(){if(!T)return;let r=null,err='';
+ if(S.isLease==='no')err='Treated as not a lease: no lease accounting. Payments are expensed as the services are received.';
+ else{try{r=L.analyse(input())}catch(e){err=e.message}}
+ RES=r;drawSets(r);
+ $('#warn').hidden=!(err||(r&&r.warn.length));$('#warn').innerHTML=(err?`<li class="bad">${esc(err)}</li>`:'')+(r?r.warn.map(w=>`<li>${esc(w)}</li>`).join(''):'');
+ ['#xl','#doc','#cp'].forEach(b=>$(b).disabled=!r);
+ if(!r){$('#big').innerHTML='';['#pays','#sch','#jr','#mat','#memo'].forEach(s=>$(s).innerHTML='');$('#resN').textContent='';return}
+ const cur=$('#tCur').value||'';$('#resN').textContent=`${r.stdName}, ${r.model==='exempt'?(r.exempt==='short'?'short-term exemption':'low-value exemption'):r.std==='asc'?r.model+' lease':'lessee model'}`;
+ $('#big').innerHTML=`<div><span>Lease term</span><b>${r.term.months} months</b><small>${r.term.start} to ${r.term.end}</small></div><div><span>Discount rate</span><b>${(r.rate.annual*100).toFixed(2)}%</b><small>${(r.rate.monthly*100).toFixed(4)}% a month</small></div><div><span>Lease liability at commencement</span><b>${fm(r.L0)}</b><small>${esc(cur)}</small></div><div><span>Right-of-use asset at commencement</span><b>${fm(r.rou0)}</b><small>${r.model==='exempt'?'exempt':'cost'}</small></div><div><span>Total lease payments (undiscounted)</span><b>${fm(r.totalPaid)}</b><small>in the liability, incl. at commencement</small></div>`;
+ // payments
+ $('#pays').innerHTML=r.lines.map(l=>`<tr><td>${esc(l.desc||'')}${l.clause?'<br><small class="note">Clause '+esc(l.clause)+'</small>':''}</td><td>${esc(l.label)}</td><td><span class="pill ${l.cls.inLiab?'in':'out'}">${l.cls.inLiab?'In the liability':l.cls.cat==='idc'||l.cls.cat==='restoration'?'In the asset':'Not in the liability'}</span>${l.cls.by==='reviewer'?'<br>'+BY('reviewer'):''}</td><td style="font-size:13px">${esc(l.cls.why)}<br><small class="note">${esc(l.cls.ref)}</small></td><td>${l.synthetic?'':`<select data-ov="${esc(l.id)}" style="font-size:13px;padding:4px"><option value="">Analyser’s view</option><option value="in"${l.override==='in'?' selected':''}>Include</option><option value="out"${l.override==='out'?' selected':''}>Exclude</option></select>`}</td></tr>`).join('');
+ drawSch();
+ $('#jr').innerHTML='<tr><th>Account</th><th class="n">Debit</th><th class="n">Credit</th></tr>'+r.journals.map(j=>`<tr class="h"><td colspan="3">${esc(j.date)}: ${esc(j.label)}</td></tr>`+j.lines.map(l=>`<tr><td>${l[1]?'':'&emsp;'}${esc(l[0])}</td><td class="n">${l[1]?fm(l[1]):''}</td><td class="n">${l[2]?fm(l[2]):''}</td></tr>`).join('')).join('');
+ $('#mat').innerHTML=r.maturity.length?'<tr><th>At</th><th class="n">Within 1 year</th><th class="n">1 to 2 years</th><th class="n">2 to 3 years</th><th class="n">3 to 4 years</th><th class="n">4 to 5 years</th><th class="n">After 5 years</th><th class="n">Total</th></tr>'+r.maturity.map(m=>`<tr><td>${m.end}</td>${m.bands.map(b=>`<td class="n">${fm(b)}</td>`).join('')}<td class="n"><b>${fm(m.total)}</b></td></tr>`).join(''):'<tr><td class="note">Not needed for an exempt lease.</td></tr>';
+ $('#memo').innerHTML=r.memo.map(m=>`<div><b>Step ${m.step}. ${esc(m.title)} ${BY(m.by)}</b><p>${esc(m.conclusion)}</p><p class="note" style="margin-top:2px">${esc(m.basis)}</p>${m.quote?`<q>${m.clause?'Clause '+esc(m.clause)+': ':''}“${esc(m.quote)}”</q>`:''}<small>${esc(m.ref)}</small></div>`).join('')}
+$('#pays').addEventListener('change',e=>{const id=e.target.dataset.ov;if(!id)return;const l=T.lines.find(x=>x.id===id);if(l){l.override=e.target.value||null;calc()}});
+function drawSch(){const r=RES;if(!r)return;const m=$('#view').value==='m',op=r.model==='operating',ex=r.model==='exempt';
+ if(ex){$('#sch').innerHTML='<tr><th>Period to</th><th class="n">Lease expense</th><th class="n">Paid</th></tr>'+r.periods.map(p=>`<tr><td>${p.end}</td><td class="n">${fm(p.cost)}</td><td class="n">${fm(p.pay)}</td></tr>`).join('');return}
+ const hd=m?'<th>Month from</th>':'<th>Period to</th>';
+ const cols=op?'<th class="n">Interest</th><th class="n">Payments</th><th class="n">Liability c/f</th><th class="n">Lease cost</th><th class="n">ROU amortisation</th><th class="n">ROU asset c/f</th>':'<th class="n">Interest</th><th class="n">Payments</th><th class="n">Liability c/f</th><th class="n">Depreciation</th><th class="n">ROU asset c/f</th>';
+ const rows=m?r.rows:r.periods;
+ $('#sch').innerHTML=`<tr>${hd}<th class="n">Liability b/f</th>${cols}${m?'':'<th class="n">Current</th><th class="n">Non-current</th>'}${r.rows.some(x=>x.variable)?'<th class="n">Variable cost</th>':''}</tr>`+rows.map(x=>`<tr><td>${m?x.date:x.end}</td><td class="n">${fm(x.open)}</td><td class="n">${fm(x.interest)}</td><td class="n">${fm(x.pay)}</td><td class="n">${fm(x.close)}</td>${op?`<td class="n">${fm(x.cost)}</td><td class="n">${fm(x.amort)}</td>`:`<td class="n">${fm(x.dep)}</td>`}<td class="n">${fm(x.rouClose)}</td>${m?'':`<td class="n">${fm(x.current)}</td><td class="n">${fm(x.nonCurrent)}</td>`}${r.rows.some(y=>y.variable)?`<td class="n">${fm(x.variable)}</td>`:''}</tr>`).join('')}
+$('#view').onchange=drawSch;
+
+// ---------- downloads (built in the browser)
+const fname=ext=>{const p=(T.parties&&T.parties.lessee)||'Lease';return (p.replace(/[^A-Za-z0-9 _.-]/g,'').trim()||'Lease')+' lease '+S.std.toUpperCase()+'.'+ext};
+$('#xl').onclick=()=>{const r=RES;if(!r||!window.XLSX)return;const wb=XLSX.utils.book_new(),add=(n,a)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),n);
+ const r2=x=>x==null?'':Math.round(x*100)/100;
+ add('Summary',[['Lease contract analyser',''],['Standard',r.stdName],['Model',r.model],['Commencement',r.term.start],['End of lease term',r.term.end],['Lease term (months)',r.term.months],['Discount rate (annual)',r.rate.annual],['Lease liability at commencement',r2(r.L0)],['Right-of-use asset at commencement',r2(r.rou0)],['Total lease payments',r2(r.totalPaid)],[],['Warnings'],...r.warn.map(w=>[w])]);
+ add('Payments',[['Payment','Type','In the liability','Why','Reference','Clause','Quote'],...r.lines.map(l=>[l.desc,l.label,l.cls.inLiab?'Yes':'No',l.cls.why,l.cls.ref,l.clause||'',l.quote||''])]);
+ add('Cash flows',[['Month','Date','Paid','Amount','Line'],...r.flows.slice().sort((a,b)=>a.t-b.t).map(f=>[f.t,f.date,f.adv?'In advance':'In arrears',r2(f.amount),f.id])]);
+ add('Monthly schedule',[['Month','From','Liability b/f','Paid in advance','Interest','Paid in arrears','Liability c/f','ROU b/f','Depreciation / amortisation','ROU c/f','Cost','Variable cost'],...r.rows.map(x=>[x.j,x.date,r2(x.open),r2(x.payAdv),r2(x.interest),r2(x.payArr),r2(x.close),r2(x.rouOpen),r2(x.dep??x.amort),r2(x.rouClose),r2(x.cost),r2(x.variable)])]);
+ add('Periods',[['Period to','Liability b/f','Interest','Payments','Liability c/f','Current','Non-current','Depreciation / amortisation','Cost','ROU c/f','Remeasurement'],...r.periods.map(p=>[p.end,r2(p.open),r2(p.interest),r2(p.pay),r2(p.close),r2(p.current),r2(p.nonCurrent),r2(p.dep||p.amort),r2(p.cost),r2(p.rouClose),r2(p.remeas||0)])]);
+ add('Journals',[['Date','Journal','Account','Debit','Credit'],...r.journals.flatMap(j=>j.lines.map(l=>[j.date,j.label,l[0],r2(l[1])||'',r2(l[2])||'']))]);
+ add('Maturity',[['At','Within 1 year','1-2 years','2-3 years','3-4 years','4-5 years','After 5 years','Total'],...r.maturity.map(m=>[m.end,...m.bands.map(r2),r2(m.total)])]);
+ add('Memo',[['Step','Judgement','Conclusion','Basis','Reference','Decided by','Clause and quote'],...r.memo.map(m=>[m.step,m.title,m.conclusion,m.basis,m.ref,m.by==='reviewer'?'Reviewer':'Analyser (from the agreement)',(m.clause?'Clause '+m.clause+': ':'')+(m.quote||'')])]);
+ XLSX.writeFile(wb,fname('xlsx'));$('#dlst').textContent='Excel downloaded.'};
+$('#doc').onclick=()=>{const r=RES;if(!r)return;const p=T.parties||{};
+ const h=`<html><head><meta charset="utf-8"><title>Lease memo</title><style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt}h1{font-size:16pt}h2{font-size:13pt;margin-top:16pt}td,th{border:1px solid #999;padding:4px 6px;font-size:10pt}table{border-collapse:collapse}.q{font-style:italic;color:#444}</style></head><body>
+ <h1>Lease accounting memo: ${esc(r.stdName)}</h1><p>Lessee: ${esc(p.lessee||'')}<br>Lessor: ${esc(p.lessor||'')}<br>Asset: ${esc((T.asset&&T.asset.description)||'')}<br>Prepared with the FinQuant Labs lease contract analyser on ${new Date().toISOString().slice(0,10)}. Judgements marked “reviewer” were changed by the preparer.</p>
+ <h2>Summary</h2><table><tr><td>Lease term</td><td>${r.term.start} to ${r.term.end} (${r.term.months} months)</td></tr><tr><td>Discount rate</td><td>${(r.rate.annual*100).toFixed(3)}% a year</td></tr><tr><td>Lease liability at commencement</td><td>${fm(r.L0)}</td></tr><tr><td>Right-of-use asset at commencement</td><td>${fm(r.rou0)}</td></tr><tr><td>Accounting model</td><td>${esc(r.model)}</td></tr></table>
+ ${r.warn.length?'<h2>Points to resolve</h2><ul>'+r.warn.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>':''}
+ <h2>Judgements</h2>${r.memo.map(m=>`<p><b>Step ${m.step}. ${esc(m.title)}</b> (${m.by==='reviewer'?'reviewer':'from the agreement'})<br>${esc(m.conclusion)}<br>${esc(m.basis)}${m.quote?`<br><span class="q">${m.clause?'Clause '+esc(m.clause)+': ':''}“${esc(m.quote)}”</span>`:''}<br><small>${esc(m.ref)}</small></p>`).join('')}
+ <h2>Schedule by period</h2><table><tr><th>Period to</th><th>Liability b/f</th><th>Interest</th><th>Payments</th><th>Liability c/f</th><th>Depreciation / amortisation</th><th>ROU c/f</th></tr>${r.periods.map(x=>`<tr><td>${x.end}</td><td>${fm(x.open)}</td><td>${fm(x.interest)}</td><td>${fm(x.pay)}</td><td>${fm(x.close)}</td><td>${fm(x.dep||x.amort||x.cost)}</td><td>${fm(x.rouClose)}</td></tr>`).join('')}</table>
+ <h2>Suggested journals</h2><table><tr><th>Date</th><th>Account</th><th>Debit</th><th>Credit</th></tr>${r.journals.map(j=>j.lines.map(l=>`<tr><td>${j.date}</td><td>${esc(l[0])}</td><td>${l[1]?fm(l[1]):''}</td><td>${l[2]?fm(l[2]):''}</td></tr>`).join('')).join('')}</table></body></html>`;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+h],{type:'application/msword'}));a.download=fname('doc');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('#dlst').textContent='Memo downloaded.'};
+$('#cp').onclick=async()=>{const r=RES;if(!r)return;const t=r.journals.map(j=>j.date+'\t'+j.label+'\n'+j.lines.map(l=>'\t'+l[0]+'\t'+(l[1]?l[1].toFixed(2):'')+'\t'+(l[2]?l[2].toFixed(2):'')).join('\n')).join('\n');try{await navigator.clipboard.writeText(t);$('#dlst').textContent='Journals copied.'}catch(e){$('#dlst').textContent='Copy failed: use the Excel download.'}};
+
+// ---------- a worked example (no AI): a 10-year office lease
+const SAMPLE={parties:{lessor:'Northgate Property Holdings Limited',lessee:'Example Trading Limited'},currency:'GBP',
+ asset:{description:'Second floor offices, 14 Harbour Street, Leeds',identified:true,substitution:'No right for the landlord to substitute the premises.',clause:'1.1',quote:'the Premises means the second floor of the Building shown edged red on Plan 1'},
+ control:{lesseeDirectsUse:true,basis:'The tenant has exclusive occupation and decides how the offices are used, within the permitted use.',clause:'3.1',quote:'The Landlord lets the Premises to the Tenant for the Term'},
+ dates:{commencement:'2026-01-01',endDate:'2035-12-31',clause:'1.1',quote:'Term means a term of ten years from and including 1 January 2026'},
+ lines:[{desc:'Basic rent',nature:'fixed',amount:30000,freq:'quarterly',timing:'advance',start:'2026-07-01',end:'2030-12-31',clause:'4.1',quote:'the Basic Rent of £120,000 a year payable by equal quarterly instalments in advance on the usual quarter days'},
+  {desc:'Rent from the 2031 RPI review',nature:'index',amount:30000,freq:'quarterly',timing:'advance',start:'2031-01-01',end:'2035-12-31',indexName:'RPI',reviewEvery:60,reviewFrom:'2031-01-01',floorPct:0.01,capPct:0.04,clause:'Schedule 4',quote:'the rent shall be reviewed on 1 January 2031 by reference to the increase in RPI, subject to a minimum of 1% and a maximum of 4% a year compounded'},
+  {desc:'Service charge',nature:'service',amount:6000,freq:'quarterly',timing:'advance',variable:true,clause:'5.2',quote:'a fair and reasonable proportion of the Landlord’s costs of providing the Services'},
+  {desc:'Insurance rent',nature:'insurance',amount:1200,freq:'annual',timing:'advance',clause:'5.4',quote:'the Insurance Rent of £1,200 a year payable on 1 January'},
+  {desc:'Rent deposit',nature:'deposit',amount:36000,freq:'once',start:'2026-01-01',clause:'6.1',quote:'a deposit of £36,000 to be held by the Landlord and returned at the end of the Term'},
+  {desc:'Fit-out contribution from the landlord',nature:'incentive',amount:50000,freq:'once',start:'2026-01-01',clause:'7.3',quote:'the Landlord shall pay to the Tenant £50,000 towards the cost of the Tenant’s fitting-out works on completion'},
+  {desc:'Reinstatement at the end of the term',nature:'restoration',amount:null,freq:'once',clause:'8.7',quote:'remove all alterations and reinstate the Premises to the condition shown in the Schedule of Condition'}],
+ options:[{type:'break',who:'lessee',date:'2031-01-01',penalty:60000,reasonablyCertain:false,reason:'The penalty of six months’ rent is significant, which points against exercising the break. Whether the tenant plans to stay depends on its business plans, which are outside the agreement.',clause:'9.1',quote:'The Tenant may determine this Lease on 1 January 2031 on giving not less than six months’ notice and paying a sum equal to six months’ Basic Rent'}],
+ rvg:{amount:null},implicitRate:null,ownershipTransfer:false,restoration:{required:true,clause:'8.7',quote:'reinstate the Premises'},
+ components:[{name:'Services (service charge)',price:null,clause:'5.2'}],notes:['The first six months are rent free (rent starts on 1 July 2026).','The 2031 RPI review is upward-only with a 1% floor and 4% cap a year.']};
+setStd('ifrs');
+}
+</script>
+</body></html>
