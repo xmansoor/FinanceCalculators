@@ -80,7 +80,15 @@
     var f = mode === 'reg'
       ? form(async function (x) { var j = await api('register', { code: x.code.value, firm: x.firm.value, name: x.fullname.value, email: x.email.value, password: x.password.value }); setToken(j.token); await load(); },
         field('Registration code', { name: 'code', required: true, type: 'password' }), field('Audit firm name', { name: 'firm', required: true }), field('Your name', { name: 'fullname', required: true, autocomplete: 'name' }), email, pass, h('button', { class: 'go' }, 'Create firm account'))
-      : form(async function (x) { var j = await api('login', { email: x.email.value, password: x.password.value }); setToken(j.token); await load(); },
+      : form(async function (x) {
+          var j = await api('login', { email: x.email.value, password: x.password.value, code: x.code ? x.code.value : undefined });
+          if (j.needCode) {
+            pass.after(field('6-digit code from your authenticator app', { name: 'code', required: true, inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 7 }));
+            x.code.focus();
+            return;
+          }
+          setToken(j.token); await load();
+        },
         email, pass, h('div', { class: 'row' }, h('button', { class: 'go' }, 'Sign in'), btn('Forgot password', function () {
           if (!emailOn) return say('Ask your auditor to send you a new link.');
           var a = f.email.value;
@@ -96,6 +104,7 @@
       form(async function (x) {
         if (x.password.value !== x.again.value) throw new Error('The two passwords do not match.');
         var j = await api('accept', { invite: invite, password: x.password.value });
+        if (j.signIn) { signInView(); say('Password set. Now sign in with it and your 6-digit code.'); return; }
         setToken(j.token); await load();
       }, field('Choose a password (at least 10 characters)', { name: 'password', type: 'password', required: true, minlength: 10, autocomplete: 'new-password' }),
       field('Type it again', { name: 'again', type: 'password', required: true, autocomplete: 'new-password' }), h('button', { class: 'go' }, 'Set password and open'))));
@@ -118,10 +127,13 @@
       home.engagements.map(function (x) { return h('option', { value: x.id, selected: x.id === eid }, clientName(x.client_id) + ' · year end ' + nice(x.year_end)); }));
     if (!home.engagements.length) sel.append(h('option', {}, 'No clients yet'));
     var top = h('div', { class: 'row' }, h('span', { class: 'mut' }, home.user.name + ' · ' + (aud ? 'Auditor, ' : 'Client of ') + home.firm),
-      btn('Sign out', function () { setToken(null); home = null; eid = null; say(''); signInView(); }, 'link'));
+      btn('Account', accountSheet, 'link'), btn('Sign out', function () { setToken(null); home = null; eid = null; say(''); signInView(); }, 'link'));
     var tools = aud && h('div', { class: 'row' }, btn('New client', newClient), btn('People', peopleSheet),
       e && btn('Roll forward', function () { run(async function () { var j = await api('rollForward', { engagementId: eid }); tab = 'requests'; filter = 'all'; await load(j.engagementId); say('Rolled forward to the next year end.'); }); }),
-      e && data.requests.length ? btn('Export CSV', exportCsv) : null);
+      e && data.requests.length ? btn('Export CSV', exportCsv) : null,
+      e && btn('Download everything', function () { run(exportAll); }),
+      e && home.email && btn('Remind client', function () { run(async function () { var j = await api('remind', { engagementId: eid }); say('Reminder sent to ' + j.sent + (j.sent === 1 ? ' person.' : ' people.')); }); }),
+      e && home.user.admin && btn('Delete engagement', deleteSheet, 'risk'));
     var waiting = data.documents.filter(function (d) { return d.status === 'awaiting' && d.signers.some(function (s) { return s.user_id === home.user.id && !s.signed_at; }); }).length;
     var tabs = h('div', { class: 'row' }, [['requests', 'Requests'], ['sign', 'Signatures' + (waiting ? ' (' + waiting + ' for you)' : '')]].map(function (t) {
       return h('button', { type: 'button', 'aria-pressed': String(tab === t[0]), onclick: function () { tab = t[0]; render(); } }, t[1]);
@@ -166,6 +178,40 @@
       field('Due date', { name: 'due', type: 'date', required: true, value: due }), field('Details for the client', { name: 'detail', rows: 3, maxlength: 2000 }), h('button', { class: 'go' }, 'Add request')));
   }
 
+  /* ---------- your account ---------- */
+  function accountSheet() {
+    var area = h('div', {});
+    var off = function () {
+      return form(async function (x) { await api('codeOff', { password: x.password.value, code: x.code.value }); home.user.hasCode = false; accountSheet(); say('Two-step sign-in is off.'); },
+        h('p', { class: 'mut' }, 'On. You need a code from your authenticator app each time you sign in.'),
+        field('Password', { name: 'password', type: 'password', required: true, autocomplete: 'current-password' }), field('Current 6-digit code', { name: 'code', required: true, inputmode: 'numeric', maxlength: 7 }), h('button', { class: 'risk' }, 'Turn off'));
+    };
+    var on = function () {
+      return form(async function (x) {
+        var j = await api('codeStart', { password: x.password.value });
+        var key = h('input', { readonly: true, value: j.secret, 'aria-label': 'Setup key' });
+        area.replaceChildren(h('p', {}, '1. Add this key to an authenticator app (Google Authenticator, Microsoft Authenticator or your phone’s passwords app).'), key,
+          h('p', {}, h('a', { href: j.uri }, 'Open my authenticator app')),
+          form(async function (y) { await api('codeConfirm', { code: y.code.value }); home.user.hasCode = true; accountSheet(); say('Two-step sign-in is on.'); },
+            field('2. Enter the 6-digit code it shows', { name: 'code', required: true, inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 7 }), h('button', { class: 'go' }, 'Turn on')));
+      }, h('p', { class: 'mut' }, 'Off. Turn it on so a stolen password is not enough to get in.'), field('Your password', { name: 'password', type: 'password', required: true, autocomplete: 'current-password' }), h('button', { class: 'go' }, 'Set up'));
+    };
+    area.append(home.user.hasCode ? off() : on());
+    sheet('Your account', h('p', { class: 'mut' }, home.user.email), h('h3', {}, 'Two-step sign-in'), area, h('h3', {}, 'Change password'),
+      form(async function (x) { var j = await api('changePassword', { current: x.current.value, password: x.fresh.value }); setToken(j.token); x.reset(); say('Password changed. Other devices are signed out.'); },
+        field('Current password', { name: 'current', type: 'password', required: true, autocomplete: 'current-password' }),
+        field('New password (at least 10 characters)', { name: 'fresh', type: 'password', required: true, minlength: 10, autocomplete: 'new-password' }), h('button', {}, 'Change password')));
+  }
+
+  function deleteSheet() {
+    var e = current(), client = clientName(e.client_id);
+    sheet('Delete engagement', h('p', {}, 'This permanently deletes ' + client + ', year end ' + nice(e.year_end) + ': requests, messages, files and signed documents. It cannot be undone.'),
+      h('p', { class: 'mut' }, 'Audit records normally have to be kept for several years. Download everything and check the zip opens before you delete.'),
+      h('div', { class: 'row' }, btn('Download everything', function () { run(exportAll); })),
+      form(async function (x) { await api('deleteEngagement', { engagementId: e.id, confirm: x.confirm.value }); $('sheet').close(); eid = null; tab = 'requests'; await load(); say('Deleted.'); },
+        field('Type the client name to confirm', { name: 'confirm', required: true, autocomplete: 'off' }), h('button', { class: 'risk' }, 'Delete permanently')));
+  }
+
   /* ---------- people and invite links ---------- */
   function linkSheet(result, name) {
     if (result.emailed) return sheet('Invite sent', h('p', {}, 'We emailed ' + name + ' a link to set their password.'), btn('Done', peopleSheet));
@@ -178,24 +224,27 @@
   function peopleSheet() {
     run(async function () {
       home = await api('home');
-      var e = current();
-      var list = home.people.filter(function (p) { return p.role === 'auditor' || (e && p.client_id === e.client_id); });
+      var e = current(), me = home.user;
+      var list = home.people.filter(function (p) { return p.role === 'auditor' || (e && p.clients.indexOf(e.client_id) >= 0); });
       var rows = list.map(function (p) {
         var armed = false;
-        var del = p.id !== home.user.id && btn('Remove', function () {
+        var may = p.id !== me.id && (p.role === 'client' || me.admin);
+        var del = may && btn('Remove', function () {
           if (!armed) { armed = true; del.textContent = 'Tap again to remove'; return; }
-          run(async function () { await api('removePerson', { userId: p.id }); busy = false; peopleSheet(); });
+          run(async function () { await api('removePerson', { userId: p.id, clientId: p.role === 'client' ? e.client_id : null }); busy = false; peopleSheet(); });
         }, 'risk');
-        return h('div', { class: 'person' }, h('div', {}, h('b', {}, p.name), ' · ' + (p.role === 'auditor' ? 'Auditor' : 'Client') + (p.joined ? '' : ' · not joined yet')), h('div', { class: 'mut' }, p.email),
-          p.id !== home.user.id && h('div', { class: 'row' }, btn('New link', function () { run(async function () { linkSheet(await api('newLink', { userId: p.id }), p.name); }); }), del));
+        return h('div', { class: 'person' }, h('div', {}, h('b', {}, p.name), ' · ' + (p.role === 'auditor' ? (p.admin ? 'Auditor, administrator' : 'Auditor') : 'Client') + (p.joined ? '' : ' · not joined yet')), h('div', { class: 'mut' }, p.email),
+          may && h('div', { class: 'row' }, btn('New link', function () { run(async function () { linkSheet(await api('newLink', { userId: p.id }), p.name); }); }), del));
       });
-      sheet('People', rows.length ? h('div', {}, rows) : null, h('h3', {}, 'Invite someone'),
-        form(async function (x) {
+      var sides = [e && h('option', { value: e.client_id }, 'Client: ' + clientName(e.client_id)), me.admin && h('option', { value: '' }, 'Audit team colleague')].filter(Boolean);
+      sheet('People', rows.length ? h('div', {}, rows) : null, sides.length ? h('h3', {}, 'Invite someone') : null,
+        sides.length ? form(async function (x) {
           var name = x.fullname.value;
           var j = await api('addPerson', { name: name, email: x.email.value, clientId: x.side.value || null });
+          if (j.added) return sheet('Added', h('p', {}, 'That email already had a login. They can now see this client too, with the same password.'), btn('Done', peopleSheet));
           linkSheet(j, name);
-        }, h('label', {}, 'Which side?', h('select', { name: 'side' }, e && h('option', { value: e.client_id }, 'Client: ' + clientName(e.client_id)), h('option', { value: '' }, 'Audit team colleague'))),
-        field('Name', { name: 'fullname', required: true, maxlength: 100 }), field('Email', { name: 'email', type: 'email', required: true }), h('button', { class: 'go' }, 'Invite')));
+        }, h('label', {}, 'Which side?', h('select', { name: 'side' }, sides)),
+        field('Name', { name: 'fullname', required: true, maxlength: 100 }), field('Email', { name: 'email', type: 'email', required: true }), h('button', { class: 'go' }, 'Invite')) : null);
     });
   }
 
@@ -287,8 +336,35 @@
 
   function sendForm() {
     var e = current();
-    var people = home.people.filter(function (p) { return p.role === 'auditor' || p.client_id === e.client_id; });
-    var checks = people.map(function (p) { return h('label', { class: 'ck' }, h('input', { type: 'checkbox', name: 'signer', value: p.id }), p.name + ' (' + (p.role === 'auditor' ? 'Auditor' : 'Client') + ')'); });
+    var people = home.people.filter(function (p) { return p.role === 'auditor' || p.clients.indexOf(e.client_id) >= 0; });
+    var places = {}, view = null, pages = h('div', { class: 'pages' }), who = h('select', { 'aria-label': 'Place box for' });
+    var placing = h('div', {}, h('h3', {}, 'Where do they sign? (optional)'), h('p', { class: 'mut' }, 'Pick a signer, then tap the page where their signature should go. Tap again to move it.'), who, pages);
+    placing.hidden = true;
+    var nameOf = function (id) { var p = people.find(function (x) { return x.id === id; }); return p ? p.name : ''; };
+    var ticked = function () { return [].slice.call(document.querySelectorAll('#sheetBody input[name=signer]:checked')).map(function (c) { return c.value; }); };
+    var redraw = function () { if (view) view.boxes(Object.keys(places).map(function (id) { return Object.assign({ label: nameOf(id) }, places[id]); })); };
+    var refresh = function () {
+      var ids = ticked(), was = who.value;
+      Object.keys(places).forEach(function (id) { if (ids.indexOf(id) < 0) delete places[id]; });
+      who.replaceChildren.apply(who, ids.length ? ids.map(function (id) { return h('option', { value: id }, 'Box for ' + nameOf(id)); }) : [h('option', { value: '' }, 'Tick a signer first')]);
+      if (ids.indexOf(was) >= 0) who.value = was;
+      redraw();
+    };
+    var preview = async function (file) {
+      var box = h('div', { class: 'pages' });
+      places = {}; view = null; pages.replaceWith(box); pages = box; placing.hidden = !file;
+      if (!file) return;
+      var shown = await pdfView(new Uint8Array(await file.arrayBuffer()), box, function (page, tx, ty, ratio) {
+        if (!who.value) return say('Tick a signer first.');
+        var bh = 0.3 * ratio / 4;
+        places[who.value] = { page: page, x: Math.min(Math.max(tx - 0.15, 0), 0.7), y: Math.min(Math.max(ty - bh / 2, 0), 1 - bh) };
+        redraw();
+      });
+      if (pages !== box) return;
+      view = shown; refresh();
+    };
+    var checks = people.map(function (p) { return h('label', { class: 'ck' }, h('input', { type: 'checkbox', name: 'signer', value: p.id, onchange: refresh }), p.name + ' (' + (p.role === 'auditor' ? 'Auditor' : 'Client') + ')'); });
+    var chooser = h('input', { name: 'pdf', type: 'file', required: true, accept: 'application/pdf,.pdf', onchange: function () { say(''); preview(chooser.files[0]).catch(function () { say('That PDF could not be previewed. Check it is not password protected.'); }); } });
     sheet('Send a document to sign',
       people.some(function (p) { return p.role === 'client'; }) ? null : h('p', { class: 'mut' }, 'No client logins yet. Invite one under People first.'),
       form(async function (x) {
@@ -297,26 +373,56 @@
         var f = x.pdf.files[0];
         if (!/\.pdf$/i.test(f.name)) throw new Error('Choose a PDF. Save Word documents as PDF first.');
         var fileId = await upload(f);
-        await api('send', { engagementId: eid, title: x.doctitle.value, fileId: fileId, signerIds: ids });
+        await api('send', { engagementId: eid, title: x.doctitle.value, fileId: fileId, signerIds: ids, places: places });
         $('sheet').close(); await load();
-      }, field('Title', { name: 'doctitle', required: true, maxlength: 140, placeholder: 'e.g. Letter of representation' }), field('PDF document', { name: 'pdf', type: 'file', required: true, accept: 'application/pdf,.pdf' }),
-      h('h3', {}, 'Who signs?'), h('p', { class: 'mut' }, 'The client only sees documents that one of their contacts is asked to sign.'), checks, h('button', { class: 'go' }, 'Send for signature')));
+      }, field('Title', { name: 'doctitle', required: true, maxlength: 140, placeholder: 'e.g. Letter of representation' }), h('label', {}, 'PDF document', chooser),
+      h('h3', {}, 'Who signs?'), h('p', { class: 'mut' }, 'The client only sees documents that one of their contacts is asked to sign.'), checks, placing, h('button', { class: 'go' }, 'Send for signature')));
+    refresh();
   }
 
   async function hex(bytes) {
     var d = await crypto.subtle.digest('SHA-256', bytes);
     return [].map.call(new Uint8Array(d), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
   }
-  async function renderPdf(bytes, holder) {
+  // Shows a PDF as a scrolling column. Pages are drawn only while near the screen, so long documents do not run a phone out of memory.
+  async function pdfView(bytes, holder, onTap) {
     window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
     // isEvalSupported false: stops a crafted PDF running script (CVE-2024-4367).
     var pdf = await window.pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
-    for (var n = 1; n <= pdf.numPages; n++) {
-      var page = await pdf.getPage(n), vp = page.getViewport({ scale: 1.4 }), c = h('canvas', { 'aria-label': 'Page ' + n });
-      c.width = vp.width; c.height = vp.height;
-      holder.append(c);
+    var wraps = [];
+    var draw = async function (w) {
+      if (w.canvas) return;
+      var c = h('canvas', { 'aria-label': 'Page ' + w.number }), page = await pdf.getPage(w.number);
+      if (w.canvas) return;
+      var vp = page.getViewport({ scale: 800 / page.getViewport({ scale: 1 }).width });
+      c.width = vp.width; c.height = vp.height; w.canvas = c; w.el.prepend(c);
       await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    };
+    var drop = function (w) { if (!w.canvas) return; w.canvas.width = 0; w.canvas.height = 0; w.canvas.remove(); w.canvas = null; };
+    var seen = 'IntersectionObserver' in window && new IntersectionObserver(function (list) {
+      list.forEach(function (x) { var w = wraps[x.target.dataset.page - 1]; if (x.isIntersecting) draw(w).catch(function () {}); else drop(w); });
+    }, { root: holder, rootMargin: '900px 0px' });
+    for (var n = 1; n <= pdf.numPages; n++) {
+      var base = (await pdf.getPage(n)).getViewport({ scale: 1 });
+      var w = { number: n, ratio: base.width / base.height, el: h('div', { class: 'page', 'data-page': n }) };
+      w.el.style.aspectRatio = base.width + ' / ' + base.height;
+      if (onTap) w.el.onclick = (function (w) { return function (ev) { var r = w.el.getBoundingClientRect(); onTap(w.number, (ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height, w.ratio); }; })(w);
+      wraps.push(w); holder.append(w.el);
+      if (seen) seen.observe(w.el); else await draw(w);
     }
+    if (seen) await draw(wraps[0]);
+    return {
+      boxes: function (list) {
+        holder.querySelectorAll('.box').forEach(function (b) { b.remove(); });
+        list.forEach(function (b) {
+          var w = wraps[b.page - 1];
+          if (!w) return;
+          var el = h('div', { class: 'box' + (b.mine ? ' mine' : '') }, b.label);
+          el.style.left = 100 * b.x + '%'; el.style.top = 100 * b.y + '%'; el.style.width = '30%'; el.style.height = 100 * 0.3 * w.ratio / 4 + '%';
+          w.el.append(el);
+        });
+      }
+    };
   }
 
   function signaturePad() {
@@ -345,11 +451,12 @@
     var myTurn = d.status === 'awaiting' && me && !me.signed_at;
     var who = h('div', {}, d.signers.map(function (s) { return h('div', { class: 'person' }, s.name + ' · ' + (s.signed_at ? 'signed ' + when(s.signed_at) : s.declined_at ? 'declined: ' + s.reason : 'not signed yet')); }));
     var acts = h('div', { class: 'row' }, fileLink(d.file_id, 'Download original'));
-    if (d.signers.some(function (s) { return s.signed_at; })) acts.append(btn('Download signed copy', function () { run(function () { return signedCopy(d.id); }); }, d.status === 'signed' ? 'go' : false));
+    if (d.signers.some(function (s) { return s.signed_at; })) acts.append(btn(d.status === 'signed' ? 'Download signed copy' : 'Download signature record', function () { run(async function () { var out = await signedCopy(d.id); save(out.bytes, out.name, 'application/pdf'); }); }, d.status === 'signed' ? 'go' : false));
     if (isAud() && d.status === 'awaiting') acts.append(btn('Withdraw', function () { run(async function () { await api('void', { documentId: d.id }); $('sheet').close(); await load(); }); }, 'risk'));
     if (!myTurn) return sheet(d.title, h('div', { class: 'row' }, h('span', { class: 'pill ' + d.status }, LABEL[d.status])), who, acts);
 
     var pages = h('div', { class: 'pages' }), pad = signaturePad(), name = h('input', { value: home.user.name, maxlength: 100, autocomplete: 'name' }), agree = h('input', { type: 'checkbox' }), seen = null;
+    var mineBtn = me.page ? btn('Go to where you sign', function () { var b = pages.querySelector('.box.mine'); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 'link') : null;
     var go = btn('Sign document', function () {
       run(async function () {
         if (!agree.checked) throw new Error('Tick the box to confirm you are signing.');
@@ -360,26 +467,39 @@
     }, 'go');
     go.disabled = true;
     var reason = h('input', { maxlength: 500, 'aria-label': 'Reason for declining', placeholder: 'Reason, if you are declining' });
-    sheet(d.title, pages, h('label', {}, 'Your full name', name), h('div', { class: 'mut' }, 'Draw your signature below, or leave it blank to sign with your typed name.'), pad.el, btn('Clear drawing', pad.clear, 'link'),
+    sheet(d.title, pages, mineBtn, h('label', {}, 'Your full name', name), h('div', { class: 'mut' }, 'Draw your signature below, or leave it blank to sign with your typed name.'), pad.el, btn('Clear drawing', pad.clear, 'link'),
       h('label', { class: 'ck' }, agree, 'I have read this document and agree that this is my electronic signature.'), h('div', { class: 'row' }, go), reason,
       h('div', { class: 'row' }, btn('Decline to sign', function () { run(async function () { await api('decline', { documentId: d.id, reason: reason.value }); $('sheet').close(); await load(); }); }, 'risk')), who, acts);
     say('Loading the document…');
     var f = await fetchFile(d.file_id);
     seen = await hex(f.bytes);
     if (seen !== d.sha256) throw new Error('This file does not match the one that was sent. Do not sign; contact your auditor.');
-    await renderPdf(f.bytes, pages);
+    var view = await pdfView(f.bytes, pages);
+    view.boxes(d.signers.filter(function (s) { return s.page; }).map(function (s) {
+      var mine = s.user_id === home.user.id;
+      return { page: s.page, x: s.x, y: s.y, mine: mine, label: mine ? 'You sign here' : s.name + (s.signed_at ? ' (signed)' : '') };
+    }));
     go.disabled = false;
     say('');
   }
 
-  // The original document with a signature certificate added at the end.
+  // The original document, signatures stamped in their boxes once everyone has signed, plus a certificate page.
   async function signedCopy(documentId) {
     var j = await api('certificate', { documentId: documentId }), d = j.document, f = await fetchFile(d.file_id), L = window.PDFLib, doc, appended = true;
+    if (await hex(f.bytes) !== d.sha256) throw new Error('The stored file no longer matches the one that was sent for signature. Do not rely on it.');
     try { doc = await L.PDFDocument.load(f.bytes); } catch (e) { doc = await L.PDFDocument.create(); appended = false; } // protected PDF: certificate on its own
     var font = await doc.embedFont(L.StandardFonts.Helvetica), bold = await doc.embedFont(L.StandardFonts.HelveticaBold), page, y;
     var safe = function (s) { return Array.from(String(s)).map(function (ch) { try { font.encodeText(ch); return ch; } catch (e) { return '?'; } }).join(''); };
     var line = function (text, size, f2) { page.drawText(safe(text).slice(0, 105), { x: 50, y: y, size: size || 10, font: f2 || font }); y -= (size || 10) + 7; };
     var newPage = function () { page = doc.addPage([595.28, 841.89]); y = 790; };
+    if (appended && d.status === 'signed') {
+      var originals = doc.getPages();
+      for (var k = 0; k < j.signers.length; k++) {
+        var who = j.signers[k];
+        var mark = who.page && originals[who.page - 1] ? await doc.embedPng(who.signature).catch(function () { return null; }) : null;
+        if (mark) stamp(L, originals[who.page - 1], mark, who, font, safe);
+      }
+    }
     newPage();
     line('Signature certificate', 18, bold);
     line(d.title, 12, bold);
@@ -391,8 +511,9 @@
     for (var i = 0; i < j.signers.length; i++) {
       var s = j.signers[i];
       if (y < 170) newPage();
-      var img = await doc.embedPng(s.signature);
-      page.drawImage(img, { x: 50, y: y - 60, width: 240, height: 60 });
+      var img = await doc.embedPng(s.signature).catch(function () { return null; });
+      if (img) page.drawImage(img, { x: 50, y: y - 60, width: 240, height: 60 });
+      else page.drawText('(signature image could not be read)', { x: 50, y: y - 30, size: 9, font: font });
       y -= 74;
       line(s.signed_name, 11, bold);
       line('Account: ' + s.name + ', ' + s.email, 9);
@@ -400,18 +521,87 @@
       line(s.identity, 9);
       y -= 16;
     }
-    save(await doc.save(), f.name.replace(/\.pdf$/i, '') + ' signed.pdf', 'application/pdf');
+    return { bytes: await doc.save(), name: f.name.replace(/\.pdf$/i, '') + (d.status === 'signed' ? ' signed.pdf' : ' signature record.pdf') };
   }
 
-  function exportCsv() {
+  // x and y are shares of the page as it appears on screen, so rotated pages need turning back.
+  function stamp(L, page, img, s, font, safe) {
+    var box = page.getCropBox(), turn = ((page.getRotation().angle % 360) + 360) % 360;
+    var W = turn % 180 ? box.height : box.width, H = turn % 180 ? box.width : box.height;
+    var w = 0.3 * W, tall = w / 4;
+    var at = function (u, v) {
+      if (turn === 90) return { x: box.x + v * box.width, y: box.y + u * box.height };
+      if (turn === 180) return { x: box.x + (1 - u) * box.width, y: box.y + v * box.height };
+      if (turn === 270) return { x: box.x + (1 - v) * box.width, y: box.y + (1 - u) * box.height };
+      return { x: box.x + u * box.width, y: box.y + (1 - v) * box.height };
+    };
+    var p = at(s.x, s.y + tall / H);
+    page.drawImage(img, { x: p.x, y: p.y, width: w, height: tall, rotate: L.degrees(turn) });
+    var t = at(s.x, Math.min(s.y + (tall + 8) / H, 1));
+    page.drawText(safe(s.signed_name + ', ' + new Date(s.signed_at).toISOString().slice(0, 10)), { x: t.x, y: t.y, size: 7, font: font, color: L.rgb(0.04, 0.07, 0.19), rotate: L.degrees(turn) });
+  }
+
+  function csv(rows) {
     var cell = function (v) { var s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-    var rows = [['Ref', 'Area', 'Request', 'Status', 'Due', 'Files']].concat(data.requests.map(function (r) { return [r.ref, r.area, r.title, LABEL[r.status], r.due, r.files]; }));
-    save('﻿' + rows.map(function (r) { return r.map(cell).join(','); }).join('\r\n'), 'request-list.csv', 'text/csv');
+    return '\ufeff' + rows.map(function (r) { return r.map(cell).join(','); }).join('\r\n');
+  }
+  function exportCsv() {
+    save(csv([['Ref', 'Area', 'Request', 'Status', 'Due', 'Files']].concat(data.requests.map(function (r) { return [r.ref, r.area, r.title, LABEL[r.status], r.due, r.files]; }))), 'request-list.csv', 'text/csv');
+  }
+
+  // A plain zip file (stored, not compressed): enough to hand the engagement to the audit file.
+  function zip(entries) {
+    var table = [], parts = [], index = [], at = 0, size = 0, enc = new TextEncoder(), now = new Date();
+    for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; table[n] = c >>> 0; }
+    var time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+    var date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    var record = function (length, values) {
+      var v = new DataView(new ArrayBuffer(length)), o = 0;
+      values.forEach(function (x) { if (x[1] === 4) v.setUint32(o, x[0], true); else v.setUint16(o, x[0], true); o += x[1]; });
+      return new Uint8Array(v.buffer);
+    };
+    entries.forEach(function (e) {
+      var name = enc.encode(e.name), crc = 0xffffffff, len = e.bytes.length;
+      for (var i = 0; i < len; i++) crc = table[(crc ^ e.bytes[i]) & 255] ^ (crc >>> 8);
+      crc = (crc ^ 0xffffffff) >>> 0;
+      var head = record(30, [[0x04034b50, 4], [20, 2], [0x0800, 2], [0, 2], [time, 2], [date, 2], [crc, 4], [len, 4], [len, 4], [name.length, 2], [0, 2]]);
+      index.push(record(46, [[0x02014b50, 4], [20, 2], [20, 2], [0x0800, 2], [0, 2], [time, 2], [date, 2], [crc, 4], [len, 4], [len, 4], [name.length, 2], [0, 2], [0, 2], [0, 2], [0, 2], [0, 4], [at, 4]]), name);
+      parts.push(head, name, e.bytes); at += 30 + name.length + len;
+    });
+    index.forEach(function (p) { size += p.length; });
+    var end = record(22, [[0x06054b50, 4], [0, 2], [0, 2], [entries.length, 2], [entries.length, 2], [size, 4], [at, 4], [0, 2]]);
+    return new Blob(parts.concat(index, [end]));
+  }
+
+  async function exportAll() {
+    var j = await api('exportData', { engagementId: eid }), entries = [], enc = new TextEncoder();
+    var clean = function (s) { return String(s).replace(/[\\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/^\.+/, '_').slice(0, 120); };
+    var add = function (name, bytes) { entries.push({ name: name, bytes: typeof bytes === 'string' ? enc.encode(bytes) : bytes }); };
+    add('request-list.csv', csv([['Ref', 'Area', 'Request', 'Details', 'Status', 'Due']].concat(j.requests.map(function (r) { return [r.ref, r.area, r.title, r.detail, LABEL[r.status], r.due]; }))));
+    add('history.csv', csv([['Ref', 'When (UTC)', 'Who', 'Side', 'Type', 'Entry']].concat(j.events.map(function (x) { return [x.ref, x.created_at, x.who, x.role, x.kind, x.body]; }))));
+    var sums = [['File in this zip', 'SHA-256']];
+    for (var i = 0; i < j.files.length; i++) {
+      var f = j.files[i], path = 'requests/' + clean(f.ref) + '/' + (i + 1) + ' ' + clean(f.name);
+      say('Collecting file ' + (i + 1) + ' of ' + j.files.length + '…');
+      add(path, (await fetchFile(f.id)).bytes); sums.push([path, f.sha256]);
+    }
+    for (var k = 0; k < j.documents.length; k++) {
+      var d = j.documents[k], stem = 'signatures/' + (k + 1) + ' ' + clean(d.title);
+      say('Collecting document ' + (k + 1) + ' of ' + j.documents.length + '…');
+      add(stem + ' original.pdf', (await fetchFile(d.file_id)).bytes);
+      var out = await signedCopy(d.id);
+      add(stem + (d.status === 'signed' ? ' signed.pdf' : ' record (' + LABEL[d.status] + ').pdf'), out.bytes);
+    }
+    add('checksums.csv', csv(sums));
+    save(zip(entries), clean(j.client + ' ' + j.yearEnd) + ' export.zip', 'application/zip');
+    say('Downloaded. Open the zip to check it before relying on it.');
   }
 
   /* ---------- start ---------- */
   async function start() {
     $('sheetClose').onclick = function () { $('sheet').close(); };
+    // Nothing from a closed panel (passwords, invite links, setup keys) stays on the page.
+    $('sheet').addEventListener('close', function () { if (!$('sheet').open) $('sheetBody').replaceChildren(); });
     var m = location.hash.match(/^#invite=([A-Za-z0-9_-]+)$/);
     if (m) history.replaceState(null, '', location.pathname); // keep the one-time link out of history
     try {

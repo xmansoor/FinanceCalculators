@@ -15,6 +15,7 @@ button.link{background:none!important;border:0;padding:0;min-height:0;color:#8fb
 input,select,textarea{font:inherit;font-size:16px;width:100%;min-width:0;padding:9px 11px;border:1px solid var(--line);color:var(--ink)}
 input[type=checkbox]{width:auto}
 label{display:grid;gap:5px;font-size:13.5px;color:var(--mut);margin-bottom:10px}
+label[hidden],div[hidden]{display:none}
 label.ck{display:flex;gap:9px;align-items:flex-start;color:var(--ink)}label.ck input{margin-top:4px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .row>select{flex:1 1 220px;width:auto}
@@ -33,6 +34,10 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 .ev{border:1px solid var(--line);border-radius:12px;padding:8px 11px;margin-bottom:6px;white-space:pre-wrap;overflow-wrap:anywhere}
 .ev.status{border:0;padding:0 2px;font-size:13px;color:var(--mut)}
 .pages{max-height:48vh;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#d9dde6;padding:6px;margin-bottom:10px}
-.pages canvas{display:block;width:100%;height:auto;margin-bottom:6px}
+.page{position:relative;width:100%;background:#fff;margin-bottom:6px;overflow:hidden}
+.page canvas{display:block;width:100%;height:100%}
+.box{position:absolute;border:2px dashed #2f6bff;background:rgba(47,107,255,.14);color:#0b1230;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;pointer-events:none}
+.box.mine{border-color:#c2410c;background:rgba(255,184,107,.45)}
+a{color:#8fb4ff}
 canvas.pad{width:100%;height:150px;background:#fff;border-radius:10px;touch-action:none;cursor:crosshair;display:block;margin-bottom:8px}
 .person{border-bottom:1px solid var(--line);padding:9px 0;overflow-wrap:anywhere}
