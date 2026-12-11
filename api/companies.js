@@ -23,11 +23,12 @@ const s = (v, n = 200) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g,
 
 async function ch(path) {
   const r = await fetch(BASE + path, {
-    headers: { Authorization: 'Basic ' + Buffer.from(process.env.COMPANIES_HOUSE_API_KEY + ':').toString('base64') }
+    headers: { Authorization: 'Basic ' + Buffer.from(String(process.env.COMPANIES_HOUSE_API_KEY).trim() + ':').toString('base64') }
   });
   if (r.status === 404) return null;
   if (r.status === 429) { const e = new Error('ch'); e.code = 'ch_busy'; throw e; }
-  if (!r.ok) { const e = new Error('ch ' + r.status); e.code = 'ch_failed'; throw e; }
+  if (r.status === 401) { const e = new Error('ch 401'); e.code = 'ch_key_rejected'; throw e; }
+  if (!r.ok) { console.error('companies house', r.status); const e = new Error('ch ' + r.status); e.code = 'ch_failed'; throw e; }
   return r.json();
 }
 const padNum = (n) => { n = String(n || '').toUpperCase().replace(/\s+/g, ''); return /^\d{1,7}$/.test(n) ? n.padStart(8, '0') : n; };
@@ -51,7 +52,7 @@ async function officersOf(number, withAppointments) {
       try {
         const a = await ch(link + '?items_per_page=50');
         off.appointments = ((a && a.items) || []).map(appt).filter((x) => x.number !== number);
-      } catch (e) { if (e.code === 'ch_busy') throw e; off.appointmentsError = true; }
+      } catch (e) { if (e.code === 'ch_busy' || e.code === 'ch_key_rejected') throw e; off.appointmentsError = true; }
     }
     return off;
   }));
@@ -110,7 +111,7 @@ async function handler(req, res) {
           const pc = await ch(`/company/${pn}`);
           if (!pc) continue;
           parents.push({ number: pn, name: s(pc.company_name), status: s(pc.company_status, 30), officers: await officersOf(pn, false) });
-        } catch (e) { if (e.code === 'ch_busy') throw e; }
+        } catch (e) { if (e.code === 'ch_busy' || e.code === 'ch_key_rejected') throw e; }
       }
       return res.status(200).json({ company, officers, pscs, parents, fetched: new Date().toISOString() });
     }
