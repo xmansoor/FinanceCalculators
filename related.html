@@ -52,7 +52,7 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 td b{font-weight:600}td small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
 .lg div{display:flex;justify-content:space-between;gap:10px;font-size:13px}.lg span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
 .pill{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:600;font-size:12.5px;white-space:nowrap;border:1px solid currentColor}
-.p-diff{color:var(--bad)}.p-warn{color:var(--warn)}.p-ok{color:var(--ok)}.p-none{color:var(--mut)}
+.p-listed{color:var(--mut)}.p-nonote{color:var(--warn)}.p-diff{color:var(--bad)}.p-warn{color:var(--warn)}.p-ok{color:var(--ok)}.p-none{color:var(--mut)}
 .rv{display:grid;gap:6px;min-width:160px}.rv select,.rv input{font-size:14px;padding:6px 8px}
 .empty{padding:22px;text-align:center;color:var(--mut)}
 @media (max-width:640px){.stk thead{display:none}.stk tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stk td{display:flow-root;border:0;padding:4px 0;padding-left:6.5em}.stk td::before{content:attr(data-l);float:left;width:6em;margin-left:-6.5em;color:var(--mut);font-size:12px}}
@@ -292,7 +292,7 @@ function build(){drawChecks();if(!DATA){draw();return}
   const hits=LEDGER.map(l=>({...l,m:matchLine(p,l.name)})).filter(l=>l.m>0);const strong=hits.some(h=>h.m===2);
   const n=inNote(p,norm),tot=hits.reduce((s,h)=>s+(h.amt||0),0);
   let st,why='';
-  if(!LEDGER.length&&n===null)st='none';
+  if(!LEDGER.length){if(n==='yes')st='ok';else if(n===null){st='listed';why='Add the ledger to check for transactions, and the note to check disclosure.'}else{st='nonote';why=n==='surname'?'Only the surname appears in the note. Add the ledger to see whether there were transactions.':'Not named in the note. Add the ledger to see whether there were transactions that need disclosing.'}}
   else if(hits.length){if(n==='yes'){st='ok'}else if(n===null){st='warn';why='Transactions found: add the related party note to check disclosure.'}else{st='diff';why=n==='surname'?'Only the surname appears in the note: check it is the same person.':'Transactions found but the name isn’t in the note. Check whether it is a related party and whether disclosure is needed.'}}
   else if(n==='yes')st='ok';else st='none';
   if(p.cat==='officer'&&hits.length)why+=(why?' ':'')+'For directors, also consider directors’ advances, credits and guarantees (s413) and key management compensation.';
@@ -300,17 +300,17 @@ function build(){drawChecks();if(!DATA){draw();return}
  draw()}
 
 // ---------- results
-const RES={diff:'Check disclosure',warn:'Transactions found',ok:'Disclosed',none:'No transactions found'};
+const RES={diff:'Check disclosure',warn:'Transactions found',ok:'Disclosed',none:'No transactions found',listed:'Identified, not yet tested',nonote:'Not named in the note'};
 const CAT={officer:'Officer of the company',psc:'Person with significant control',parent:'Parent / controlling entity',parentkmp:'Key management of the parent',common:'Director in common'};
 const CONC={rp:'Related party: disclosed correctly',nd:'Related party: disclosure missing, raise it',not:'Not a related party (explain in note)',same:'Different person or company with the same name'};
 const fmt=v=>v==null?'':(v<0?'('+Math.abs(v).toLocaleString('en-GB',{maximumFractionDigits:2})+')':v.toLocaleString('en-GB',{maximumFractionDigits:2}));
 function draw(){
  if(!DATA){$('#sum').innerHTML='';return}
  const gone=p=>p.cat==='common'&&/dissolved|closed|removed/i.test(p.status||'')&&!p.hits.length;
- const c={diff:0,warn:0,ok:0,none:0};PARTIES.filter(p=>!gone(p)).forEach(p=>c[p.st]++);
- $('#sum').innerHTML=[['diff','m'],['warn','c'],['ok','k'],['none','']].map(([k,cl])=>`<button type="button" class="${cl}" data-f="${k}" aria-pressed="${filt===k}"><b>${c[k]}</b><span>${RES[k]}</span></button>`).join('');
+ const c={diff:0,warn:0,ok:0,none:0,listed:0,nonote:0};PARTIES.filter(p=>!gone(p)).forEach(p=>c[p.st]++);
+ $('#sum').innerHTML=(LEDGER.length?[['diff','m'],['warn','c'],['ok','k'],['none','']]:NOTE.trim()?[['nonote','c'],['ok','k']]:[['listed','']]).map(([k,cl])=>`<button type="button" class="${cl}" data-f="${k}" aria-pressed="${filt===k}"><b>${c[k]}</b><span>${RES[k]}</span></button>`).join('');
  $('#resn').textContent=`${PARTIES.filter(p=>!gone(p)).length} potential related parties for ${DATA.company.name}`+(LEDGER.length?` · ${LEDGER.length} ledger names`:' · add the ledger to check transactions');
- const q=$('#flt').value.trim().toLowerCase(),ord={diff:0,warn:1,ok:2,none:3};
+ const q=$('#flt').value.trim().toLowerCase(),ord={diff:0,nonote:1,warn:1,ok:2,listed:3,none:3};
  let list=PARTIES.filter(p=>(filt==='all'||p.st===filt)&&(!q||(p.name+' '+p.why.join(' ')+' '+p.hits.map(h=>h.name).join(' ')).toLowerCase().includes(q)));
  list=[...list].sort((a,b)=>ord[a.st]-ord[b.st]);
  const main=list.filter(p=>!gone(p)),old=list.filter(gone);
@@ -334,7 +334,7 @@ function csv(){const c=v=>`"${String(v??'').replace(/"/g,'""')}"`,D=DATA.company
  const lines=PARTIES.map(p=>{const rv=REV[p.id]||{};return[p.name,p.number||'',CAT[p.cat],p.why.join(' | '),p.hits.map(h=>h.name+(h.amt!=null?' '+h.amt:'')+(h.m===1?' (possible)':'')).join(' | '),p.hits.length?p.tot:'',p.note===null?'':p.note,RES[p.st],p.msg,rv.c?CONC[rv.c]:'',rv.n||'']});
  return '﻿'+[...head.map(r=>r.map(c).join(',')),cols.map(c).join(','),...lines.map(r=>r.map(c).join(','))].join('\r\n')}
 $('#exp').addEventListener('click',()=>{if(!DATA){$('#expst').textContent='Find a company first.';return}const u=URL.createObjectURL(new Blob([csv()],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=(DATA.company.name.replace(/[^A-Za-z0-9 ._-]/g,'').trim()||'Company')+' related parties.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);$('#expst').textContent='Workpaper downloaded.'});
-$('#cpy').addEventListener('click',async()=>{const d=PARTIES.filter(p=>p.st==='diff'||p.st==='warn');const t=d.length?d.map(p=>`${RES[p.st]}: ${p.name} (${CAT[p.cat]}) – ledger: ${p.hits.map(h=>h.name+(h.amt!=null?' '+fmt(h.amt):'')).join('; ')}`).join('\n'):'No items to check.';
+$('#cpy').addEventListener('click',async()=>{const d=PARTIES.filter(p=>p.st==='diff'||p.st==='warn'||p.st==='nonote');const t=d.length?d.map(p=>`${RES[p.st]}: ${p.name} (${CAT[p.cat]}) – ledger: ${p.hits.map(h=>h.name+(h.amt!=null?' '+fmt(h.amt):'')).join('; ')}`).join('\n'):'No items to check.';
  try{await navigator.clipboard.writeText(t);$('#expst').textContent=`Copied ${d.length} item${d.length===1?'':'s'}.`}catch(e){$('#expst').textContent='Copy was blocked by the browser.'}});
 draw();
 }
