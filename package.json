@@ -1,6 +1,7 @@
 {
   "dependencies": {
     "@neondatabase/serverless": "^0.10.0",
+    "@vercel/analytics": "^2.0.1",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   }
 }
