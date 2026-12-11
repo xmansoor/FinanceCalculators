@@ -21,4 +21,9 @@
   var nav = document.getElementById('fqnav'), b = document.getElementById('fqmenu');
   b.addEventListener('click', function () { var o = nav.classList.toggle('open'); b.setAttribute('aria-expanded', o ? 'true' : 'false'); });
   window.addEventListener('scroll', function () { h.classList.toggle('solid', window.scrollY > 10); }, { passive: true });
+  // Vercel Web Analytics: anonymous page counts, no cookies. Skipped on pages that promise no network access.
+  if (!document.querySelector('meta[http-equiv="Content-Security-Policy"]') && !/^(localhost|127\.)/.test(location.hostname)) {
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    var va = document.createElement('script'); va.defer = true; va.src = '/_vercel/insights/script.js'; document.head.appendChild(va);
+  }
 })();
