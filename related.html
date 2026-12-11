@@ -114,6 +114,7 @@ td b{font-weight:600}td small{display:block;color:var(--mut);font-size:12.5px;ma
  <details id="dsl" class="dsl" hidden><summary id="dsln">Dissolved or closed companies</summary><p class="note">Companies a director is or was involved with that are now dissolved or closed, with no ledger transactions found. Shown for completeness; they rarely need disclosure.</p><table class="stk"><thead><tr><th>Party and relationship</th><th>In the ledger</th><th>In the note</th><th>Result</th><th>Reviewer</th></tr></thead><tbody id="tbd"></tbody></table></details>
 </div>
 <p class="note">Companies House shows officers and PSCs only. Close family members of directors, entities they control without holding office, and overseas parents’ directors won’t appear: ask management and check the board minutes too. A director in common does not by itself make another company a related party under FRS 102 Section 33: consider whether the director controls, jointly controls or has significant influence over it. Name matching can miss trading names and abbreviations, and can match unrelated people who share a name.</p>
+<p class="note">Sources: Companies House, The Gazette, the Charity Commission and HMRC (contains public sector information licensed under the Open Government Licence v3.0), and GLEIF (LEI data, CC0). Results are shown to you and not stored.</p>
 </main>
 <script src="lib/pdf.min.js" defer></script>
 <script src="signin.js"></script>
@@ -122,7 +123,7 @@ td b{font-weight:600}td small{display:block;color:var(--mut);font-size:12.5px;ma
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let DATA=null,LEDGER=[],NOTE='',PARTIES=[],REV={},filt='all',HITS=[];
-const ERR={sign_in_required:'Please sign in to look up companies.',daily_limit:'Daily limit reached. Try again tomorrow.',ch_daily_limit:'You have used today’s Companies House lookups. Try again tomorrow.',ch_site_limit:'The site has reached its Companies House limit for today. Try again tomorrow.',ch_not_configured:'The Companies House connection is not switched on yet on this site.',ch_busy:'Companies House is busy. Wait a minute and try again.',ch_failed:'Companies House did not respond. Try again.',ch_key_rejected:'Companies House rejected the site’s API key. Check it is a Live REST key, saved in Vercel without spaces, then redeploy.',not_found:'Company not found.',bad_query:'Type at least two characters.'};
+const ERR={sign_in_required:'Please sign in to look up companies.',daily_limit:'Daily limit reached. Try again tomorrow.',ch_daily_limit:'You have used today’s Companies House lookups. Try again tomorrow.',ch_site_limit:'The site has reached its Companies House limit for today. Try again tomorrow.',ch_not_configured:'The Companies House connection is not switched on yet on this site.',ch_busy:'Companies House is busy. Wait a minute and try again.',ch_failed:'Companies House did not respond. Try again.',vat_not_configured:'The HMRC VAT check is not switched on yet on this site.',vat_auth:'HMRC did not accept the site’s VAT check credentials.',vat_busy:'HMRC is busy: wait a minute and try again.',vat_daily_limit:'You have used today’s VAT checks.',ch_key_rejected:'Companies House rejected the site’s API key. Check it is a Live REST key, saved in Vercel without spaces, then redeploy.',not_found:'Company not found.',bad_query:'Type at least two characters.'};
 async function api(body){const r=await fetch('/api/companies',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(ERR[j.error]||('error '+r.status));return j}
 const dt=d=>d?new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
 const title=s=>String(s||'').toLowerCase().replace(/(^|[\s\-'(])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
@@ -138,7 +139,9 @@ $('#hits').addEventListener('click',async e=>{const b=e.target.closest('button[d
  try{DATA=await api({action:'lookup',number:h.number});REV={};
   const c=DATA.company;$('#ps').value=c.nextStart||c.lastStart||'';$('#pe').value=c.nextEnd||c.lastEnd||'';$('#per').hidden=false;
   $('#co').hidden=false;$('#co').innerHTML=`<div class="co"><b>${esc(c.name)}</b><small>${esc(c.number)} · ${esc(c.status)} · ${esc(String(c.type).replace(/-/g,' '))}${c.lastMadeUpTo?' · last accounts made up to '+dt(c.lastMadeUpTo):''}</small><small>${DATA.officers.length} officers, ${DATA.pscs.length} PSCs${DATA.parents.length?', parent: '+esc(DATA.parents.map(p=>p.name).join(', ')):''} · Companies House data at ${new Date(DATA.fetched).toLocaleString('en-GB')}</small></div>`;
-  $('#st1').textContent='The period below defaults to the next accounts due. Change it to the period you are auditing.';build()}
+  $('#st1').textContent='The period below defaults to the next accounts due. Change it to the period you are auditing.';build();
+  const lk=DATA;DATA.extra='loading';drawChecks();
+  api({action:'extra',number:c.number,name:c.name,parent:(DATA.parents[0]||{}).name||''}).then(x=>{if(DATA===lk){DATA.extra=x;drawChecks()}}).catch(()=>{if(DATA===lk){DATA.extra=null;drawChecks()}})}
  catch(err){$('#st1').textContent=err.message}});
 ['#ps','#pe'].forEach(id=>$(id).addEventListener('change',build));
 
@@ -221,7 +224,42 @@ function drawChecks(){if(!DATA){$('#chk').hidden=true;return}
  const chg=[];for(const o of D.officers){if(o.from&&o.from>=ps&&o.from<=pe)chg.push({d:o.from,t:'Appointed',o});if(o.to&&o.to>=ps&&o.to<=pe)chg.push({d:o.to,t:'Resigned',o})}
  chg.sort((a,b)=>a.d.localeCompare(b.d));
  h+=box('Officer changes in the period',chg.length?pill('warn',chg.length+' change'+(chg.length>1?'s':'')):pill('ok','None'),chg.length?'<ul>'+chg.map(c=>`<li>${dt(c.d)}: <b>${c.t}</b> ${esc(c.o.corporate?title(c.o.name):person(c.o.name).display)} <small>${esc(title(c.o.role.replace(/-/g,' ')))}</small></li>`).join('')+'</ul><small>People who were officers for only part of the year are still related parties for that part: their transactions count up to the date they left.</small>':`<small>No appointments or resignations between ${dt(ps)} and ${dt(pe)}.</small>`);
+
+ // other public registers
+ const X=D.extra;
+ if(X==='loading')h+=box('Other public registers',pill('none','Checking…'),'<small>GLEIF, The Gazette and the Charity Commission.</small>');
+ else if(X){const G=X.gleif;
+  h+=box('Global ownership (GLEIF)',!G||G.error?pill('none','Not available'):!G.found?pill('none','No LEI'):G.ultimate?pill('warn','Ultimate parent: '+G.ultimate.name):pill('ok','LEI '+G.lei),
+   !G||G.error?'<small>GLEIF could not be reached just now.</small>':!G.found?'<small>The company has no Legal Entity Identifier, so GLEIF holds no parent data for it. Companies that trade in securities or derivatives must have one.</small>':
+   `<ul><li>LEI <b>${esc(G.lei)}</b> · ${esc(G.status.toLowerCase())}${G.regStatus?' · registration '+esc(G.regStatus.toLowerCase().replace(/_/g,' ')):''}${G.renewal?' · renewal due '+dt(G.renewal):''}</li>`+
+   ['direct','ultimate'].map(k=>{const P=G[k],e=G[k+'Exception'];return `<li>${k==='direct'?'Direct':'Ultimate'} parent: ${P?`<b>${esc(P.name)}</b> <small>${esc(P.country)}${P.registeredAs?' · '+esc(P.registeredAs):''} · LEI ${esc(P.lei)}</small>`:e?`none reported <small>(${esc(e.toLowerCase().replace(/_/g,' '))})</small>`:'none reported'}</li>`}).join('')+
+   '</ul><small>GLEIF covers parents outside the UK that Companies House cannot see. Compare it with the chain above and the controlling party note.</small>');
+  const Z=X.gazette;
+  h+=box('Gazette notices',!Z||Z.error?pill('none','Not available'):Z.length?pill('warn',Z.length+' notice'+(Z.length>1?'s':'')):pill('ok','None found'),
+   !Z||Z.error?'<small>The Gazette could not be searched just now.</small>':Z.length?'<ul>'+Z.map(n=>`<li>${dt(n.date)}: ${n.link?`<a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>`:esc(n.title)}${n.code?' <small>notice code '+esc(n.code)+'</small>':''}</li>`).join('')+'</ul><small>Notices that mention the company number: strike-off, winding-up petitions, insolvency and other official notices. Read each one; some only mention the number in passing.</small>':'<small>No notices in The Gazette mention this company number.</small>');
+  const F=X.fca,FP=X.fcaParent,fl=(R,who)=>!R||R.error?`<li>${who}: <small>not available</small></li>`:R.items.length?R.items.slice(0,4).map(i=>`<li>${who}: <b>${esc(i.name)}</b> <small>FRN ${esc(i.frn)} · ${esc(i.status)}</small></li>`).join(''):`<li>${who}: <small>no firm with this name</small></li>`;
+  if(F&&F.configured!==false)h+=box('FCA register',!F||F.configured===false?pill('none','Not switched on'):F.items&&F.items.length||(FP&&FP.items&&FP.items.length)?pill('warn','Matches found'):pill('ok','Not authorised'),
+   !F||F.configured===false?'<small>Add the free FCA register key to the site to check whether the company or its parent is FCA-authorised.</small>':'<ul>'+fl(F,'This company')+(FP?fl(FP,'Parent'):'')+'</ul><small>Matched by name: check the firm reference number against the company. An authorised firm, or a group containing one, cannot use the small companies regime or the small audit exemption.</small>');
+  const C=X.charity;
+  h+=box('Charity register',!C||C.configured===false?pill('none','Not switched on'):C.error?pill('none','Not available'):C.items.length?pill('warn',C.items.length+' match'+(C.items.length>1?'es':'')):pill('ok','Not a registered charity'),
+   !C||C.configured===false?'<small>Add the free Charity Commission key to the site to check whether the company is a registered charity.</small>':C.error?'<small>The register could not be searched just now.</small>':C.items.length?'<ul>'+C.items.map(i=>`<li><b>${esc(i.name)}</b> <small>charity ${esc(i.number)} · ${esc(i.status)}${i.removed?' · removed '+dt(i.removed):''}</small></li>`).join('')+'</ul><small>Matched by name, in England and Wales. A charitable company follows the Charities SORP as well as FRS 102.</small>':'<small>No charity in England and Wales has this name.</small>')}
+ // supplier VAT numbers
+ h+=box('Supplier VAT numbers (HMRC)','',`<small>Paste supplier names and VAT numbers, one per line, to check each number is valid and registered to that name. Up to 25 at a time.</small><textarea id="vatIn" placeholder="Smith Properties Ltd	GB123456789" aria-label="Supplier names and VAT numbers" style="margin-top:8px;min-height:70px">${esc(VATIN)}</textarea><div style="margin-top:8px"><button class="go" id="vatGo" type="button">Check VAT numbers</button> <span class="note" id="vatSt"></span></div><div id="vatOut">${VATOUT}</div>`);
  $('#chkBody').innerHTML=h;$('#chk').hidden=false}
+
+let VATIN='',VATOUT='';
+const simName=(a,b)=>{const n=x=>String(x||'').toUpperCase().replace(/\b(LIMITED|LTD|PLC|LLP|THE|AND|&|CO|COMPANY|UK|GROUP|HOLDINGS)\b/g,' ').replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(Boolean),A=n(a),B=new Set(n(b));if(!A.length||!B.size)return 0;return A.filter(w=>B.has(w)).length/Math.max(A.length,B.size)};
+$('#chk').addEventListener('input',e=>{if(e.target.id==='vatIn')VATIN=e.target.value});
+$('#chk').addEventListener('click',async e=>{if(e.target.id!=='vatGo')return;
+ const items=VATIN.split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const m=/(GB)?\s*(\d[\d\s]{8,14})\s*$/i.exec(l);return m?{name:l.slice(0,m.index).replace(/[\t,;|]+$/,'').trim(),vat:m[2].replace(/\s/g,'')}:{name:l,vat:''}}).slice(0,25);
+ if(!items.length){$('#vatSt').textContent='Paste at least one line.';return}
+ $('#vatSt').textContent='Checking with HMRC…';e.target.disabled=true;
+ try{const r=await api({action:'vat',items});
+  VATOUT='<div style="overflow-x:auto"><table><thead><tr><th>Supplier</th><th>VAT number</th><th>HMRC record</th><th>Result</th></tr></thead><tbody>'+r.results.map(x=>{const hm=x.valid?x.hmrcName:'';const sim=x.valid?simName(x.name,hm):0;
+   const res=!x.format?['diff','Not a valid format']:x.error?['none','Could not check']:!x.valid?['diff','Not registered']:sim>=0.5?['ok','Valid, name agrees']:['warn','Valid, different name'];
+   return `<tr><td>${esc(x.name)}</td><td>${esc(x.vat)}</td><td>${x.valid?esc(hm)+'<br><small>'+esc(x.address)+'</small>':''}</td><td><span class="pill p-${res[0]}">${res[1]}</span></td></tr>`}).join('')+'</tbody></table></div><small>A different name can be a trading name: check it. A number that is not registered, or belongs to someone else, needs following up.</small>';
+  $('#vatSt').textContent='';drawChecks()}
+ catch(err){$('#vatSt').textContent=err.message;e.target.disabled=false}});
 function build(){drawChecks();if(!DATA){draw();return}
  const ps=$('#ps').value,pe=$('#pe').value,map=new Map();
  const PRI={officer:0,psc:1,parent:2,parentkmp:3,common:4};
