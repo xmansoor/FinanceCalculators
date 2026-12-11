@@ -11,6 +11,9 @@
 //        disqualified: possible matches of the officers on the disqualified directors register
 //                  (name plus month and year of birth must agree)
 //
+//   POST { action: 'extra', number, name, parent } -> { gleif, gazette, fca, charity }  (other public registers)
+//   POST { action: 'vat', items: [{ name, vat }] }   -> { results }  (HMRC Check a UK VAT number, up to 25)
+//
 // Everything for one company is gathered here in one request, so a lookup counts once against the
 // visitor's daily limit. Only these fixed Companies House endpoints can be reached through this file.
 //
@@ -18,6 +21,10 @@
 //   COMPANIES_HOUSE_API_KEY  a free REST API key from developer.company-information.service.gov.uk
 //   CH_DAILY_LIMIT           optional: lookups per signed-in user per day (default 30)
 //   CH_SITE_DAILY_LIMIT      optional: lookups across the whole site per day (default 400)
+//   FCA_API_EMAIL, FCA_API_KEY        optional: FCA Financial Services Register API (free)
+//   CHARITY_API_KEY                   optional: Charity Commission Register of Charities API (free)
+//   HMRC_CLIENT_ID, HMRC_CLIENT_SECRET optional: HMRC Check a UK VAT number API v2 (free, needs a production app)
+// GLEIF and The Gazette need no key.
 // Also uses the sign-in gate (GATE_SECRET, DATABASE_URL).
 const { requireUser, hit } = require('./gate');
 
@@ -125,6 +132,80 @@ async function disqualifiedMatches(officers) {
   return out;
 }
 
+// ---------- other public registers (each one optional and independent)
+async function getJSON(url, headers, ms = 9000) {
+  const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms);
+  try { const r = await fetch(url, { headers: headers || {}, signal: ac.signal }); if (r.status === 404) return null; if (!r.ok) throw new Error('http ' + r.status); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+const GL = 'https://api.gleif.org/api/v1/lei-records';
+const glName = (rec) => s(rec && rec.attributes && rec.attributes.entity && rec.attributes.entity.legalName && rec.attributes.entity.legalName.name, 200);
+const glBrief = (rec) => rec && rec.attributes ? { lei: s(rec.attributes.lei, 20), name: glName(rec), country: s(rec.attributes.entity.legalAddress && rec.attributes.entity.legalAddress.country, 4), registeredAs: s(rec.attributes.entity.registeredAs, 40), status: s(rec.attributes.entity.status, 20) } : null;
+async function gleifOf(number) {
+  const j = await getJSON(`${GL}?filter[entity.registeredAs]=${encodeURIComponent(number)}&filter[entity.legalAddress.country]=GB&page[size]=5`, { Accept: 'application/vnd.api+json' });
+  const rec = j && j.data && j.data[0];
+  if (!rec) return { found: false };
+  const lei = rec.attributes.lei, out = { found: true, ...glBrief(rec), renewal: s(rec.attributes.registration && rec.attributes.registration.nextRenewalDate, 10), regStatus: s(rec.attributes.registration && rec.attributes.registration.status, 20) };
+  for (const k of ['direct', 'ultimate']) {
+    const [p, ex] = await Promise.all([getJSON(`${GL}/${lei}/${k}-parent`, { Accept: 'application/vnd.api+json' }).catch(() => null), getJSON(`${GL}/${lei}/${k}-parent-reporting-exception`, { Accept: 'application/vnd.api+json' }).catch(() => null)]);
+    out[k] = p && p.data ? glBrief(p.data) : null;
+    const e = ex && ex.data && ex.data.attributes;
+    out[k + 'Exception'] = e ? s(e.reason, 60) : '';
+  }
+  return out;
+}
+
+// The Gazette: notices that mention the company number (Atom feed, no key)
+async function gazetteOf(number) {
+  const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 9000);
+  try {
+    const r = await fetch(`https://www.thegazette.co.uk/all-notices/notice/data.feed?text=${encodeURIComponent('"' + number + '"')}&results-page-size=15&sort-by=latest-date`, { headers: { Accept: 'application/atom+xml' }, signal: ac.signal });
+    if (!r.ok) throw new Error('gazette ' + r.status);
+    const x = await r.text();
+    const tag = (e, n) => { const m = new RegExp('<' + n + '[^>]*>([\\s\\S]*?)</' + n + '>').exec(e); return m ? m[1].replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim() : ''; };
+    return (x.match(/<entry[\s\S]*?<\/entry>/g) || []).slice(0, 15).map((e) => {
+      const href = (/<link[^>]*href="([^"]+)"/.exec(e) || [])[1] || '';
+      const code = (/notice-code[^>]*>(\d{4})</.exec(e) || /\b(\d{4})\b<\/[a-z:]*code>/i.exec(e) || [])[1] || '';
+      return { title: s(tag(e, 'title'), 200), date: s(tag(e, 'published') || tag(e, 'updated'), 10), code, link: /^https:\/\/www\.thegazette\.co\.uk\//.test(href) ? href : '' };
+    });
+  } finally { clearTimeout(t); }
+}
+
+// FCA register: firms matching the name (needs FCA_API_EMAIL and FCA_API_KEY)
+async function fcaOf(name) {
+  if (!process.env.FCA_API_EMAIL || !process.env.FCA_API_KEY) return { configured: false };
+  const j = await getJSON(`https://register.fca.org.uk/services/V0.1/Search?q=${encodeURIComponent(name)}&type=firm`, { Accept: 'application/json', 'X-AUTH-EMAIL': process.env.FCA_API_EMAIL.trim(), 'X-AUTH-KEY': process.env.FCA_API_KEY.trim() });
+  const items = ((j && j.Data) || []).slice(0, 10).map((d) => ({ name: s(d.Name, 200), frn: s(d['Reference Number'] || d.FRN, 12), status: s(d.Status, 60), type: s(d.Type, 40) }));
+  return { configured: true, items };
+}
+
+// Charity Commission: charities matching the name (needs CHARITY_API_KEY)
+async function charityOf(name) {
+  if (!process.env.CHARITY_API_KEY) return { configured: false };
+  const j = await getJSON(`https://api.charitycommission.gov.uk/register/api/searchCharityName/${encodeURIComponent(name)}`, { 'Ocp-Apim-Subscription-Key': process.env.CHARITY_API_KEY.trim() });
+  const items = (Array.isArray(j) ? j : []).slice(0, 10).map((c) => ({ name: s(c.charity_name, 200), number: s(c.reg_charity_number, 12), status: s(c.reg_status, 20), removed: s(c.date_of_removal, 10) }));
+  return { configured: true, items };
+}
+
+// HMRC Check a UK VAT number, v2 (application-restricted: client credentials)
+let hmrcToken = null;
+async function hmrcAuth() {
+  if (hmrcToken && hmrcToken.exp > Date.now() + 60000) return hmrcToken.v;
+  const r = await fetch('https://api.service.hmrc.gov.uk/oauth/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: process.env.HMRC_CLIENT_ID.trim(), client_secret: process.env.HMRC_CLIENT_SECRET.trim(), grant_type: 'client_credentials' }) });
+  if (!r.ok) { const e = new Error('hmrc auth ' + r.status); e.code = 'vat_auth'; throw e; }
+  const j = await r.json(); hmrcToken = { v: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 }; return hmrcToken.v;
+}
+async function vatCheck(vrn) {
+  const tok = await hmrcAuth();
+  const r = await fetch(`https://api.service.hmrc.gov.uk/organisations/vat/check-vat-number/lookup/${vrn}`, { headers: { Accept: 'application/vnd.hmrc.2.0+json', Authorization: 'Bearer ' + tok } });
+  if (r.status === 404) return { valid: false };
+  if (r.status === 429) { const e = new Error('vat'); e.code = 'vat_busy'; throw e; }
+  if (!r.ok) throw new Error('vat ' + r.status);
+  const j = await r.json(), t = j.target || {}, a = t.address || {};
+  return { valid: true, hmrcName: s(t.name, 200), address: s([a.line1, a.line2, a.line3, a.line4, a.postcode].filter(Boolean).join(', '), 300), checked: s(j.processingDate, 25) };
+}
+
 async function officersOf(number, withAppointments) {
   const o = await ch(`/company/${number}/officers?items_per_page=100`);
   const items = ((o && o.items) || []).slice(0, MAX_OFFICERS);
@@ -164,6 +245,33 @@ async function handler(req, res) {
       const r = await ch(`/search/companies?q=${encodeURIComponent(q)}&items_per_page=10`);
       const items = ((r && r.items) || []).map((i) => ({ number: s(i.company_number, 8), name: s(i.title), status: s(i.company_status, 30), address: s(i.address_snippet), created: s(i.date_of_creation, 10) }));
       return res.status(200).json({ items });
+    }
+
+
+    if (b.action === 'extra') {
+      const number = padNum(b.number), name = s(b.name, 160).trim(), parent = s(b.parent, 160).trim();
+      if (!NUM.test(number) || name.length < 2) return res.status(400).json({ error: 'bad_query' });
+      const limit = (parseInt(process.env.CH_DAILY_LIMIT, 10) || 30) * 2;
+      if (!(await hit('x:' + user.uid, limit))) return res.status(429).json({ error: 'ch_daily_limit' });
+      const safe = (p) => p.catch((e) => { console.error('extra', e && e.message); return { error: true }; });
+      const [gleif, gazette, fca, charity, fcaParent] = await Promise.all([
+        safe(gleifOf(number)), safe(gazetteOf(number)), safe(fcaOf(name)), safe(charityOf(name)), parent ? safe(fcaOf(parent)) : Promise.resolve(null)
+      ]);
+      return res.status(200).json({ gleif, gazette, fca, charity, fcaParent });
+    }
+
+    if (b.action === 'vat') {
+      if (!process.env.HMRC_CLIENT_ID || !process.env.HMRC_CLIENT_SECRET) return res.status(503).json({ error: 'vat_not_configured' });
+      const items = (Array.isArray(b.items) ? b.items : []).slice(0, 25).map((x) => ({ name: s(x && x.name, 160), vat: String((x && x.vat) || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/^GB/, '') }));
+      if (!items.length) return res.status(400).json({ error: 'bad_query' });
+      if (!(await hit('vat:' + user.uid, 200))) return res.status(429).json({ error: 'vat_daily_limit' });
+      const results = [];
+      for (const it of items) {
+        if (!/^(\d{9}|\d{12})$/.test(it.vat)) { results.push({ ...it, format: false }); continue; }
+        try { results.push({ ...it, format: true, ...(await vatCheck(it.vat)) }); }
+        catch (e) { if (e.code === 'vat_auth' || e.code === 'vat_busy') throw e; results.push({ ...it, format: true, error: true }); }
+      }
+      return res.status(200).json({ results });
     }
 
     if (b.action === 'lookup') {
