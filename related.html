@@ -57,6 +57,7 @@ td b{font-weight:600}td small{display:block;color:var(--mut);font-size:12.5px;ma
 .empty{padding:22px;text-align:center;color:var(--mut)}
 @media (max-width:640px){.stk thead{display:none}.stk tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stk td{display:flow-root;border:0;padding:4px 0;padding-left:6.5em}.stk td::before{content:attr(data-l);float:left;width:6em;margin-left:-6.5em;color:var(--mut);font-size:12px}}
 [hidden]{display:none!important}
+.dsl{margin-top:14px}.dsl summary{cursor:pointer;font-weight:600;padding:8px 0}
 </style>
 <link rel="stylesheet" href="site.css">
 <script src="site.js" data-active="audit" defer></script>
@@ -97,6 +98,7 @@ td b{font-weight:600}td small{display:block;color:var(--mut);font-size:12.5px;ma
  <div class="sum" id="sum"></div>
  <div class="tools"><input id="flt" type="search" placeholder="Search names or relationships" aria-label="Search"><button class="go" id="exp">Download workpaper (CSV)</button><button id="cpy">Copy items to check</button><span id="expst" class="note" style="margin:0"></span></div>
  <table class="stk"><thead><tr><th>Party and relationship</th><th>In the ledger</th><th>In the note</th><th>Result</th><th>Reviewer</th></tr></thead><tbody id="tb"><tr><td colspan="5" class="empty">No company yet.</td></tr></tbody></table>
+ <details id="dsl" class="dsl" hidden><summary id="dsln">Dissolved or closed companies</summary><p class="note">Companies a director is or was involved with that are now dissolved or closed, with no ledger transactions found. Shown for completeness; they rarely need disclosure.</p><table class="stk"><thead><tr><th>Party and relationship</th><th>In the ledger</th><th>In the note</th><th>Result</th><th>Reviewer</th></tr></thead><tbody id="tbd"></tbody></table></details>
 </div>
 <p class="note">Companies House shows officers and PSCs only. Close family members of directors, entities they control without holding office, and overseas parents’ directors won’t appear: ask management and check the board minutes too. A director in common does not by itself make another company a related party under FRS 102 Section 33: consider whether the director controls, jointly controls or has significant influence over it. Name matching can miss trading names and abbreviations, and can match unrelated people who share a name.</p>
 </main>
@@ -210,21 +212,25 @@ const CONC={rp:'Related party: disclosed correctly',nd:'Related party: disclosur
 const fmt=v=>v==null?'':(v<0?'('+Math.abs(v).toLocaleString('en-GB',{maximumFractionDigits:2})+')':v.toLocaleString('en-GB',{maximumFractionDigits:2}));
 function draw(){
  if(!DATA){$('#sum').innerHTML='';return}
- const c={diff:0,warn:0,ok:0,none:0};PARTIES.forEach(p=>c[p.st]++);
+ const gone=p=>p.cat==='common'&&/dissolved|closed|removed/i.test(p.status||'')&&!p.hits.length;
+ const c={diff:0,warn:0,ok:0,none:0};PARTIES.filter(p=>!gone(p)).forEach(p=>c[p.st]++);
  $('#sum').innerHTML=[['diff','m'],['warn','c'],['ok','k'],['none','']].map(([k,cl])=>`<button type="button" class="${cl}" data-f="${k}" aria-pressed="${filt===k}"><b>${c[k]}</b><span>${RES[k]}</span></button>`).join('');
- $('#resn').textContent=`${PARTIES.length} potential related parties for ${DATA.company.name}`+(LEDGER.length?` · ${LEDGER.length} ledger names`:' · add the ledger to check transactions');
+ $('#resn').textContent=`${PARTIES.filter(p=>!gone(p)).length} potential related parties for ${DATA.company.name}`+(LEDGER.length?` · ${LEDGER.length} ledger names`:' · add the ledger to check transactions');
  const q=$('#flt').value.trim().toLowerCase(),ord={diff:0,warn:1,ok:2,none:3};
  let list=PARTIES.filter(p=>(filt==='all'||p.st===filt)&&(!q||(p.name+' '+p.why.join(' ')+' '+p.hits.map(h=>h.name).join(' ')).toLowerCase().includes(q)));
  list=[...list].sort((a,b)=>ord[a.st]-ord[b.st]);
- $('#tb').innerHTML=list.length?list.map(p=>{const rv=REV[p.id]||{};
+ const main=list.filter(p=>!gone(p)),old=list.filter(gone);
+ $('#tb').innerHTML=main.length?main.map(row).join(''):`<tr><td colspan="5" class="empty">Nothing to show for this filter.</td></tr>`;
+ $('#dsl').hidden=!old.length;$('#dsln').textContent=`Dissolved or closed companies (${old.length})`;$('#tbd').innerHTML=old.map(row).join('')}
+function row(p){const rv=REV[p.id]||{};
   return `<tr><td data-l="Party"><b>${esc(p.name)}</b>${p.number?` <small style="display:inline">${esc(p.number)}${p.status&&p.status!=='active'?' · '+esc(p.status):''}</small>`:''}<small>${esc(CAT[p.cat])}</small>${p.why.slice(0,4).map(w=>`<small>${esc(w)}</small>`).join('')}${p.why.length>4?`<small>and ${p.why.length-4} more</small>`:''}</td>
   <td data-l="Ledger" class="lg">${p.hits.length?p.hits.slice(0,4).map(h=>`<div><span>${esc(h.name)}${h.m===1?' <small style="display:inline">(possible)</small>':''}</span><span>${fmt(h.amt)}</span></div>`).join('')+(p.hits.length>4?`<small>and ${p.hits.length-4} more</small>`:'')+(p.hits.length>1&&p.tot?`<div style="font-weight:600"><span>Total</span><span>${fmt(p.tot)}</span></div>`:''):`<small>${LEDGER.length?'No match':'No ledger added'}</small>`}</td>
   <td data-l="Note">${p.note===null?'<small>No note added</small>':p.note==='yes'?'<span style="color:var(--ok);font-weight:600">Named</span>':p.note==='surname'?'<span style="color:var(--warn);font-weight:600">Surname only</span>':'<small>Not named</small>'}</td>
   <td data-l="Result"><span class="pill p-${p.st}">${RES[p.st]}</span>${p.msg?`<small>${esc(p.msg)}</small>`:''}</td>
-  <td data-l="Reviewer"><div class="rv"><select data-id="${esc(p.id)}" data-k="c" aria-label="Reviewer conclusion"><option value="">No conclusion yet</option>${Object.entries(CONC).map(([k,v])=>`<option value="${k}" ${rv.c===k?'selected':''}>${esc(v)}</option>`).join('')}</select><input type="text" data-id="${esc(p.id)}" data-k="n" placeholder="Reviewer note" value="${esc(rv.n||'')}"></div></td></tr>`}).join(''):`<tr><td colspan="5" class="empty">Nothing to show for this filter.</td></tr>`}
+  <td data-l="Reviewer"><div class="rv"><select data-id="${esc(p.id)}" data-k="c" aria-label="Reviewer conclusion"><option value="">No conclusion yet</option>${Object.entries(CONC).map(([k,v])=>`<option value="${k}" ${rv.c===k?'selected':''}>${esc(v)}</option>`).join('')}</select><input type="text" data-id="${esc(p.id)}" data-k="n" placeholder="Reviewer note" value="${esc(rv.n||'')}"></div></td></tr>`}
 $('#sum').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;filt=filt===b.dataset.f?'all':b.dataset.f;draw()});
 $('#flt').addEventListener('input',draw);
-$('#tb').addEventListener('change',e=>{const t=e.target,id=t.dataset.id;if(!id)return;(REV[id]=REV[id]||{})[t.dataset.k]=t.value});
+['#tb','#tbd'].forEach(id=>$(id).addEventListener('change',e=>{const t=e.target,id=t.dataset.id;if(!id)return;(REV[id]=REV[id]||{})[t.dataset.k]=t.value}));
 function csv(){const c=v=>`"${String(v??'').replace(/"/g,'""')}"`,D=DATA.company;
  const head=[['Company',D.name],['Number',D.number],['Period',`${$('#ps').value} to ${$('#pe').value}`],['Companies House data at',new Date(DATA.fetched).toLocaleString('en-GB')],['Ledger names checked',LEDGER.length],['Related party note added',NOTE.trim()?'Yes':'No'],['Prepared',new Date().toLocaleDateString('en-GB')+' (FinQuant Labs related party finder; reviewer conclusions below)'],[]];
  const cols=['Party','Company number','Category','Relationship (Companies House)','Ledger matches','Ledger total','In the note','Result','Explanation','Reviewer conclusion','Reviewer note'];
