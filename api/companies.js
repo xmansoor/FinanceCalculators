@@ -12,6 +12,7 @@
 //                  (name plus month and year of birth must agree)
 //
 //   POST { action: 'extra', number, name, parent } -> { gleif, gazette, fca, charity }  (other public registers)
+//   POST { action: 'charities', companies: [{ number, name }] } -> { matches }  (which of them are registered charities, up to 25)
 //   POST { action: 'vat', items: [{ name, vat }] }   -> { results }  (HMRC Check a UK VAT number, up to 25)
 //
 // Everything for one company is gathered here in one request, so a lookup counts once against the
@@ -258,6 +259,23 @@ async function handler(req, res) {
         safe(gleifOf(number)), safe(gazetteOf(number)), safe(fcaOf(name)), safe(charityOf(name)), parent ? safe(fcaOf(parent)) : Promise.resolve(null)
       ]);
       return res.status(200).json({ gleif, gazette, fca, charity, fcaParent });
+    }
+
+
+    if (b.action === 'charities') {
+      if (!process.env.CHARITY_API_KEY) return res.status(200).json({ configured: false, matches: {} });
+      const list = (Array.isArray(b.companies) ? b.companies : []).slice(0, 25).map((c) => ({ number: padNum(c && c.number), name: s(c && c.name, 160).trim() })).filter((c) => c.name.length > 2);
+      if (!(await hit('cc:' + user.uid, 60))) return res.status(429).json({ error: 'ch_daily_limit' });
+      const norm = (n) => String(n || '').toUpperCase().replace(/&/g, ' AND ').replace(/\b(LIMITED|LTD|THE|CIO|INCORPORATED|INC|TRUST LIMITED)\b/g, ' ').replace(/[^A-Z0-9]/g, '');
+      const matches = {};
+      await Promise.all(list.map(async (c) => {
+        try {
+          const r = await charityOf(c.name);
+          const hit1 = (r.items || []).find((i) => norm(i.name) === norm(c.name) && !i.removed);
+          if (hit1) matches[c.number || c.name] = { name: hit1.name, charity: hit1.number, status: hit1.status };
+        } catch (e) { /* one failed search leaves the others */ }
+      }));
+      return res.status(200).json({ configured: true, checked: list.length, matches });
     }
 
     if (b.action === 'vat') {
