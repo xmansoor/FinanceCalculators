@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Related party finder with Companies House data | FinQuant Labs</title>
-<meta name="description" content="Find a UK company's potential related parties from Companies House (directors, people with significant control, the parent and its directors, and directors' other companies), match them against the ledger, and check each one is disclosed in the related party note.">
+<title>Related party and group explorer: Companies House group structure, charges and related parties | FinQuant Labs</title>
+<meta name="description" content="Map a UK company's ownership chain to the ultimate controlling party, check charges, insolvency, disqualified directors and director changes, and find its potential related parties from Companies House (directors, people with significant control, the parent and its directors, and directors' other companies), match them against the ledger, and check each one is disclosed in the related party note.">
 <link rel="canonical" href="https://finquantlabs.live/related.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="FinQuant Labs">
-<meta property="og:title" content="Related party finder with Companies House data | FinQuant Labs">
+<meta property="og:title" content="Related party and group explorer | FinQuant Labs">
 <meta property="og:description" content="Find a UK company&#x27;s potential related parties from Companies House (directors, people with significant control, the parent and its directors, and directors&#x27; other companies), match them against the ledger, and check each one is disclosed in the related party note.">
 <meta property="og:url" content="https://finquantlabs.live/related.html">
 <meta name="twitter:card" content="summary">
@@ -57,15 +57,23 @@ td b{font-weight:600}td small{display:block;color:var(--mut);font-size:12.5px;ma
 .empty{padding:22px;text-align:center;color:var(--mut)}
 @media (max-width:640px){.stk thead{display:none}.stk tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stk td{display:flow-root;border:0;padding:4px 0;padding-left:6.5em}.stk td::before{content:attr(data-l);float:left;width:6em;margin-left:-6.5em;color:var(--mut);font-size:12px}}
 [hidden]{display:none!important}
+.chk{display:grid;gap:12px}
+.cb{border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.cb h3{font-size:14.5px;margin:0 0 6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cb ul{margin:4px 0 0;padding-left:18px;font-size:13.5px}.cb li{margin:3px 0}
+.cb small{color:var(--mut);font-size:12.5px}
+.tree{list-style:none;padding:0!important;margin:6px 0 0}.tree li{position:relative;padding:6px 10px;border:1px solid var(--line);border-radius:6px;margin:0 0 6px}
+.tree li b{font-weight:600}.tree .arrow{color:var(--mut);font-size:12px;margin:-2px 0 4px 12px;list-style:none;border:0;padding:0}
+.cb table{font-size:13px}
 .dsl{margin-top:14px}.dsl summary{cursor:pointer;font-weight:600;padding:8px 0}
 </style>
 <link rel="stylesheet" href="site.css">
 <script src="site.js" data-active="audit" defer></script>
 </head>
 <body><main>
-<nav class="tabs" aria-label="Audit Intelligence tools"><span class="grp">Audit Intelligence tools</span><a class="tab" href="disclosure.html">FRS 102 disclosure checklist</a><a class="tab" href="consistency.html">Accounts consistency checker</a><a class="tab" href="size.html">Size and audit exemption</a><a class="tab" href="related.html" aria-current="page">Related party finder</a><a class="tab" href="journals.html">Journal entry tester</a><a class="tab" href="tax.html">Tax note checker</a><a class="tab" href="addin.html">Excel add-in</a></nav>
-<h1>Related party finder</h1>
-<p class="sub">Pulls the company’s directors, people with significant control, parent company and its directors, and the directors’ other companies from Companies House. It then matches them against the ledger and checks each one against the related party note. The matching is ordinary code (no AI). The ledger and the note stay in your browser.</p>
+<nav class="tabs" aria-label="Audit Intelligence tools"><span class="grp">Audit Intelligence tools</span><a class="tab" href="disclosure.html">FRS 102 disclosure checklist</a><a class="tab" href="consistency.html">Accounts consistency checker</a><a class="tab" href="size.html">Size and audit exemption</a><a class="tab" href="related.html" aria-current="page">Related party and group explorer</a><a class="tab" href="journals.html">Journal entry tester</a><a class="tab" href="tax.html">Tax note checker</a><a class="tab" href="addin.html">Excel add-in</a></nav>
+<h1>Related party and group explorer</h1>
+<p class="sub">Find a UK company and get its group and company checks from Companies House in one go: the ownership chain up to the ultimate controlling party, the charges register, insolvency, disqualified directors and director changes in the period. It then lists the potential related parties (directors, people with significant control, the parent and its directors, and the directors’ other companies), matches them against the ledger and checks each one against the related party note.</p>
 
 <div class="card">
  <h2>1. Find the company<span class="n">Live Companies House data</span></h2>
@@ -77,8 +85,13 @@ td b{font-weight:600}td small{display:block;color:var(--mut);font-size:12.5px;ma
  <p class="note">Sign-in required. A lookup counts as one of your daily Companies House lookups.</p>
 </div>
 
+<div class="card" id="chk" hidden>
+ <h2>2. Group and company checks<span class="n">From Companies House, for the period above</span></h2>
+ <div class="chk" id="chkBody"></div>
+</div>
+
 <div class="card">
- <h2>2. Add the ledger and the related party note<span class="n">Both optional, but the checks need them</span></h2>
+ <h2>3. Add the ledger and the related party note<span class="n">Both optional, but the checks need them</span></h2>
  <div class="drops">
   <div>
    <label class="drop" id="dropL"><input type="file" id="fileL" accept=".csv,.xlsx,.xls,.txt" hidden><b>Ledger or supplier and customer list</b><span class="note" style="margin:0">CSV or Excel: one row per account or transaction, with the name and (optionally) the amount</span></label>
@@ -94,7 +107,7 @@ td b{font-weight:600}td small{display:block;color:var(--mut);font-size:12.5px;ma
 </div>
 
 <div class="card" id="res">
- <h2>3. Potential related parties<span class="n" id="resn">Find a company to start</span></h2>
+ <h2>4. Potential related parties<span class="n" id="resn">Find a company to start</span></h2>
  <div class="sum" id="sum"></div>
  <div class="tools"><input id="flt" type="search" placeholder="Search names or relationships" aria-label="Search"><button class="go" id="exp">Download workpaper (CSV)</button><button id="cpy">Copy items to check</button><span id="expst" class="note" style="margin:0"></span></div>
  <table class="stk"><thead><tr><th>Party and relationship</th><th>In the ledger</th><th>In the note</th><th>Result</th><th>Reviewer</th></tr></thead><tbody id="tb"><tr><td colspan="5" class="empty">No company yet.</td></tr></tbody></table>
@@ -177,7 +190,39 @@ const normNote=s=>String(s||'').toLowerCase().replace(/&/g,' and ').replace(/['�
 
 // ---------- related parties from Companies House, for the period
 function overlaps(from,to,ps,pe){return(!pe||!from||from<=pe)&&(!ps||!to||to>=ps)}
-function build(){if(!DATA){draw();return}
+
+// ---------- group and company checks
+const INSOLV=/liquidation|administration|receivership|insolvency|voluntary-arrangement/;
+const ctlTxt=a=>(a||[]).map(c=>c.replace(/-/g,' ').replace(/ownership of shares (\d+) to (\d+) percent/,'owns $1–$2% of shares').replace(/voting rights (\d+) to (\d+) percent/,'$1–$2% of votes').replace(/ as (trust|firm)$/,'')).filter((v,i,x)=>x.indexOf(v)===i).slice(0,2).join('; ');
+function drawChecks(){if(!DATA){$('#chk').hidden=true;return}
+ const D=DATA,ps=$('#ps').value,pe=$('#pe').value,box=(t,badge,body)=>`<div class="cb"><h3>${t}${badge||''}</h3>${body}</div>`,pill=(cl,t)=>`<span class="pill p-${cl}">${esc(t)}</span>`;let h='';
+ // group structure
+ const ch=D.chain||[];
+ if(!ch.length)h+=box('Group structure',pill('none','No controlling entity'),`<small>No current corporate person with significant control is registered, so no parent appears at Companies House.${D.pscs.some(p=>!p.to&&/individual/.test(p.kind))?' Individuals with significant control are listed in the related parties below.':''}</small>`);
+ else{const maxL=Math.max(...ch.map(x=>x.level));let t='<ul class="tree">';
+  for(let l=maxL;l>=1;l--){for(const x of ch.filter(y=>y.level===l)){const kind=x.kind==='person'?'Individual':x.kind==='company'?(x.number?'Company '+x.number:'Company (not registered at Companies House'+(x.country?', '+x.country:'')+')'):'Other';
+    t+=`<li><b>${esc(x.kind==='company'?x.name:person(x.name).display)}</b>${x.top?' '+pill(x.kind==='person'?'ok':'warn','Ultimate controlling party'):''}${x.status&&x.status!=='active'?' '+pill('diff',x.status):''}<br><small>${esc(kind)}${ctlTxt(x.control)?' · '+esc(ctlTxt(x.control))+' of the company below':''}</small></li><li class="arrow" aria-hidden="true">↓</li>`}}
+  t+=`<li><b>${esc(D.company.name)}</b> ${pill('none','This company')}<br><small>${esc(D.company.number)}</small></li></ul>`;
+  const tops=ch.filter(x=>x.top);
+  h+=box('Group structure',tops.length===1?pill('ok','Ultimate controlling party: '+(tops[0].kind==='company'?tops[0].name:person(tops[0].name).display)):pill('warn',tops.length+' controlling parties at the top'),t+`<small>Followed through the registers of people with significant control. It stops at an individual, at an overseas or unregistered company, or after six levels: check the top against the controlling party note. Companies House does not publish what a company owns, so subsidiaries and fellow subsidiaries come from the group accounts.</small>`)}
+ // charges
+ const cg=D.charges;if(cg===null)h+=box('Charges',pill('none','Not available'),'<small>The charges register could not be read just now.</small>');
+ else{const out=cg.filter(c=>c.status==='outstanding');
+  h+=box('Charges',out.length?pill('warn',out.length+' outstanding'):pill('ok','None outstanding'),cg.length?`<div class="tw" style="overflow-x:auto"><table><thead><tr><th>Status</th><th>Created</th><th>Lender or person entitled</th><th>Type</th></tr></thead><tbody>${cg.slice(0,12).map(c=>`<tr><td>${esc(c.status.replace(/-/g,' '))}${c.satisfied?' '+dt(c.satisfied):''}</td><td>${dt(c.created)}</td><td>${esc(c.entitled.join(', '))}</td><td>${esc(c.type||c.brief)}</td></tr>`).join('')}</tbody></table></div>${cg.length>12?`<small>and ${cg.length-12} more in the workpaper download</small>`:''}<small>Agree outstanding charges to the borrowings and security disclosures. A director, the parent or a connected company as lender may be a related party transaction.</small>`:'<small>No charges registered.</small>')}
+ // insolvency: this company, and connected companies in the period
+ const conn=[];for(const o of D.officers){if(!overlaps(o.from,o.to,ps,pe))continue;for(const a of o.appointments){if(INSOLV.test(a.status||'')&&overlaps(a.from,a.to,ps,pe)&&!conn.some(c=>c.number===a.number))conn.push({...a,via:person(o.name).display})}}
+ const own=D.insolvency||[];const ownFlag=INSOLV.test(D.company.status||'')||own.length;
+ h+=box('Insolvency',ownFlag||conn.length?pill('diff',(ownFlag?'This company':'')+(ownFlag&&conn.length?' and ':'')+(conn.length?conn.length+' connected':'')):pill('ok','None found'),
+  (own.length?'<ul>'+own.map(c=>`<li><b>${esc(title(c.type.replace(/-/g,' ')))}</b>${c.dates.map(d=>' · '+esc(d.type.replace(/-/g,' '))+' '+dt(d.date)).join('')}${c.practitioners.length?'<br><small>Practitioners: '+esc(c.practitioners.join(', '))+'</small>':''}</li>`).join('')+'</ul>':ownFlag?`<small>Company status: ${esc(D.company.status)}.</small>`:'<small>This company has no insolvency history at Companies House.</small>')+
+  (conn.length?'<p style="margin:8px 0 2px;font-size:13.5px"><b>Connected companies in insolvency</b> (a director was involved during the period):</p><ul>'+conn.map(a=>`<li>${esc(a.name)} <small>${esc(a.number)} · ${esc(a.status)} · via ${esc(a.via)}</small></li>`).join('')+'</ul><small>Consider the recoverability of any balances with these companies.</small>':''));
+ // disqualified directors
+ const dq=D.disqualified;h+=box('Disqualified directors',dq===null?pill('none','Not available'):dq.length?pill('diff',dq.length+' possible match'+(dq.length>1?'es':'')):pill('ok','No matches'),dq===null?'<small>The register could not be searched just now.</small>':dq.length?'<ul>'+dq.map(m=>`<li><b>${esc(person(m.officer).display)}</b> matches ${esc(title(m.match))}, born ${esc(m.dob.slice(0,7))}${m.link?` · <a href="${esc(m.link)}" target="_blank" rel="noopener">see the record</a>`:''}<br><small>${esc(m.detail)}</small></li>`).join('')+'</ul><small>Name and month and year of birth agree. Confirm it is the same person before concluding.</small>':'<small>Each individual officer was searched on the disqualified directors register by name and month and year of birth.</small>');
+ // director changes in the period
+ const chg=[];for(const o of D.officers){if(o.from&&o.from>=ps&&o.from<=pe)chg.push({d:o.from,t:'Appointed',o});if(o.to&&o.to>=ps&&o.to<=pe)chg.push({d:o.to,t:'Resigned',o})}
+ chg.sort((a,b)=>a.d.localeCompare(b.d));
+ h+=box('Officer changes in the period',chg.length?pill('warn',chg.length+' change'+(chg.length>1?'s':'')):pill('ok','None'),chg.length?'<ul>'+chg.map(c=>`<li>${dt(c.d)}: <b>${c.t}</b> ${esc(c.o.corporate?title(c.o.name):person(c.o.name).display)} <small>${esc(title(c.o.role.replace(/-/g,' ')))}</small></li>`).join('')+'</ul><small>People who were officers for only part of the year are still related parties for that part: their transactions count up to the date they left.</small>':`<small>No appointments or resignations between ${dt(ps)} and ${dt(pe)}.</small>`);
+ $('#chkBody').innerHTML=h;$('#chk').hidden=false}
+function build(){drawChecks();if(!DATA){draw();return}
  const ps=$('#ps').value,pe=$('#pe').value,map=new Map();
  const PRI={officer:0,psc:1,parent:2,parentkmp:3,common:4};
  const add=(key,o,why)=>{const x=map.get(key);if(x){if(!x.why.includes(why))x.why.push(why);if(PRI[o.cat]<PRI[x.cat]){x.cat=o.cat;if(o.number)x.number=o.number}}else map.set(key,{...o,why:[why]})};
@@ -231,8 +276,11 @@ function row(p){const rv=REV[p.id]||{};
 $('#sum').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;filt=filt===b.dataset.f?'all':b.dataset.f;draw()});
 $('#flt').addEventListener('input',draw);
 ['#tb','#tbd'].forEach(id=>$(id).addEventListener('change',e=>{const t=e.target,id=t.dataset.id;if(!id)return;(REV[id]=REV[id]||{})[t.dataset.k]=t.value}));
-function csv(){const c=v=>`"${String(v??'').replace(/"/g,'""')}"`,D=DATA.company;
- const head=[['Company',D.name],['Number',D.number],['Period',`${$('#ps').value} to ${$('#pe').value}`],['Companies House data at',new Date(DATA.fetched).toLocaleString('en-GB')],['Ledger names checked',LEDGER.length],['Related party note added',NOTE.trim()?'Yes':'No'],['Prepared',new Date().toLocaleDateString('en-GB')+' (FinQuant Labs related party finder; reviewer conclusions below)'],[]];
+function csv(){const c=v=>`"${String(v??'').replace(/"/g,'""')}"`,D=DATA.company,D2=DATA;
+ const head=[['Company',D.name],['Number',D.number],['Period',`${$('#ps').value} to ${$('#pe').value}`],['Companies House data at',new Date(DATA.fetched).toLocaleString('en-GB')],['Ledger names checked',LEDGER.length],['Related party note added',NOTE.trim()?'Yes':'No'],['Prepared',new Date().toLocaleDateString('en-GB')+' (FinQuant Labs related party and group explorer; reviewer conclusions below)'],[],
+  ['Group structure (upwards)'],...(D2.chain||[]).slice().sort((a,b)=>b.level-a.level).map(x=>['Level '+x.level,x.kind==='person'?person(x.name).display.trim():x.name,x.number||x.country||'',ctlTxt(x.control),x.top?'Ultimate controlling party':'']),[],
+  ['Charges'],...(D2.charges||[]).map(c=>[c.status,c.created,c.entitled.join('; '),c.type||c.brief,c.satisfied]),[],
+  ['Disqualified directors: possible matches'],...((D2.disqualified||[]).length?D2.disqualified.map(m=>[person(m.officer).display,m.match,m.dob,m.detail]):[['None found']]),[]];
  const cols=['Party','Company number','Category','Relationship (Companies House)','Ledger matches','Ledger total','In the note','Result','Explanation','Reviewer conclusion','Reviewer note'];
  const lines=PARTIES.map(p=>{const rv=REV[p.id]||{};return[p.name,p.number||'',CAT[p.cat],p.why.join(' | '),p.hits.map(h=>h.name+(h.amt!=null?' '+h.amt:'')+(h.m===1?' (possible)':'')).join(' | '),p.hits.length?p.tot:'',p.note===null?'':p.note,RES[p.st],p.msg,rv.c?CONC[rv.c]:'',rv.n||'']});
  return '﻿'+[...head.map(r=>r.map(c).join(',')),cols.map(c).join(','),...lines.map(r=>r.map(c).join(','))].join('\r\n')}
