@@ -15,6 +15,7 @@
 //   ANTHROPIC_MODEL     optional: defaults to claude-sonnet-5-5
 // Also uses the sign-in gate (GATE_SECRET, DATABASE_URL), like the live-data endpoints.
 const { requireUser, hit } = require('./gate');
+const { useAi } = require('./_billing');
 const ROWS = require('../disclosure-rows.json');
 
 const BY_ID = new Map(ROWS.map((r) => [r.id, r]));
@@ -52,6 +53,7 @@ function parseArray(text) {
 async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: 'ai_not_configured' });
+  let meter = null;
   try {
     const user = await requireUser(req, res);
     if (!user) return;
@@ -65,9 +67,10 @@ async function handler(req, res) {
     if (text.length > MAX_TEXT) return res.status(413).json({ error: 'too_much_text' });
 
     const limit = parseInt(process.env.AI_DAILY_LIMIT, 10) || 40;
-    if (!(await hit('ai:' + user.uid, limit))) return res.status(429).json({ error: 'ai_daily_limit' });
+    meter = await useAi(user, () => hit('ai:' + user.uid, limit));
+    if (!meter.ok) { const m = meter; meter = null; return res.status(m.legacyLimit ? 429 : 402).json({ error: m.legacyLimit ? 'ai_daily_limit' : 'ai_allowance', plan: m.plan }); }
     const siteLimit = parseInt(process.env.AI_SITE_DAILY_LIMIT, 10) || 100;
-    if (!(await hit('ai:all', siteLimit))) return res.status(429).json({ error: 'ai_site_limit' });
+    if (!(await hit('ai:all', siteLimit))) { await meter.refund(); return res.status(429).json({ error: 'ai_site_limit' }); }
 
     const reqs = rows.map((r) => `[${r.id}] Applies when: ${r.w}\nLook for: ${r.l}`).join('\n\n');
     const r = await fetch('https://api.anthropic.com/v1/messages', {
@@ -93,6 +96,7 @@ async function handler(req, res) {
     });
     if (!r.ok) {
       console.error('anthropic', r.status, (await r.text()).slice(0, 300));
+      await meter.refund().catch(() => {});
       return res.status(502).json({ error: r.status === 429 ? 'ai_busy' : 'ai_failed' });
     }
     const j = await r.json();
@@ -110,6 +114,7 @@ async function handler(req, res) {
     });
     return res.status(200).json({ results });
   } catch (e) {
+    if (meter) await meter.refund().catch(() => {});
     console.error('disclosure error', e && e.message);
     return res.status(500).json({ error: 'server' });
   }

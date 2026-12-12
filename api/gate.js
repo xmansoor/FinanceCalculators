@@ -200,3 +200,7 @@ async function handler(req, res) {
 module.exports = handler;
 module.exports.requireUser = requireUser;
 module.exports.hit = hit;
+module.exports.sign = sign;
+module.exports.verify = verify;
+module.exports.db = db;
+module.exports.SESSION_DAYS = SESSION_DAYS;

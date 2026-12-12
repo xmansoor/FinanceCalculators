@@ -51,6 +51,8 @@
         G = null;
         store(null);
         renderForm('Your sign-in has expired. Enter your details to continue.');
+      } else if (r.status === 402) {
+        toast('You have used this month\u2019s AI allowance. Open Account (top right) to subscribe or buy a top-up.');
       } else if (r.status === 429) {
         toast('Daily limit reached for live data. Type the figure in yourself, or try again tomorrow.');
       }

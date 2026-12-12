@@ -17,6 +17,7 @@
 //   ANTHROPIC_API_KEY, AI_DAILY_LIMIT (per user, default 40 AI calls), AI_SITE_DAILY_LIMIT (whole site, default 100),
 //   ANTHROPIC_MODEL (default claude-sonnet-5-5), plus the sign-in gate (GATE_SECRET, DATABASE_URL).
 const { requireUser, hit } = require('./gate');
+const { useAi } = require('./_billing');
 
 const MAX_TEXT = 200000;
 const MAX_TABLES = 8;
@@ -123,6 +124,7 @@ function cleanTableDef(t) {
 async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: 'ai_not_configured' });
+  let meter = null;
   try {
     const user = await requireUser(req, res);
     if (!user) return;
@@ -148,9 +150,10 @@ async function handler(req, res) {
     }
 
     const limit = parseInt(process.env.AI_DAILY_LIMIT, 10) || 40;
-    if (!(await hit('ai:' + user.uid, limit))) return res.status(429).json({ error: 'ai_daily_limit' });
+    meter = await useAi(user, () => hit('ai:' + user.uid, limit));
+    if (!meter.ok) { const m = meter; meter = null; return res.status(m.legacyLimit ? 429 : 402).json({ error: m.legacyLimit ? 'ai_daily_limit' : 'ai_allowance', plan: m.plan }); }
     const siteLimit = parseInt(process.env.AI_SITE_DAILY_LIMIT, 10) || 100;
-    if (!(await hit('ai:all', siteLimit))) return res.status(429).json({ error: 'ai_site_limit' });
+    if (!(await hit('ai:all', siteLimit))) { await meter.refund(); return res.status(429).json({ error: 'ai_site_limit' }); }
 
     if (step === 'map') {
       const o = await ask(MAP, [accounts(text), { type: 'text', text: 'List the tables. Return only the JSON.' }], 4000);
@@ -195,6 +198,7 @@ async function handler(req, res) {
     const links = (Array.isArray(o.links) ? o.links : []).slice(0, 300).map((l) => l && ({ type: TYPES.includes(l.type) ? l.type : 'note', what: clean(l.what, 140), a: cell(l.a), b: cell(l.b) })).filter((l) => l && l.a && l.b);
     return res.status(200).json({ links });
   } catch (e) {
+    if (meter) await meter.refund().catch(() => {});
     if (e && e.code) return res.status(502).json({ error: e.code });
     console.error('consistency error', e && e.message);
     return res.status(500).json({ error: 'server' });

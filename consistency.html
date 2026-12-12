@@ -162,7 +162,7 @@ for(const k of [1,2]){
 const docText=d=>{let out='';for(const p of d.pages){const s=`\n=== Page ${p.n} ===\n${p.t}\n`;if(out.length+s.length>200000)break;out+=s}return out};
 
 // ---------- the AI reading steps
-const ERR={sign_in_required:'Please sign in to run the checks.',ai_daily_limit:'You have used today’s AI allowance. Try again tomorrow.',ai_site_limit:'The AI has reached its daily limit for the whole site. Try again tomorrow.',daily_limit:'Daily limit reached. Try again tomorrow.',ai_not_configured:'The AI reading is not switched on yet on this site.',ai_busy:'The AI service is busy.',ai_too_long:'A table was too long to read in one go.',too_much_text:'The accounts are too long for one check.',ai_failed:'The AI request failed.'};
+const ERR={sign_in_required:'Please sign in to run the checks.',ai_daily_limit:'You have used today’s AI allowance. Try again tomorrow.',ai_allowance:'You have used this month’s AI allowance. Open your account to subscribe or buy a top-up.',ai_site_limit:'The AI has reached its daily limit for the whole site. Try again tomorrow.',daily_limit:'Daily limit reached. Try again tomorrow.',ai_not_configured:'The AI reading is not switched on yet on this site.',ai_busy:'The AI service is busy.',ai_too_long:'A table was too long to read in one go.',too_much_text:'The accounts are too long for one check.',ai_failed:'The AI request failed.'};
 const HALT=['sign_in_required','ai_daily_limit','ai_site_limit','daily_limit','ai_not_configured','too_much_text'];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function api(body,retry=1){const r=await fetch('/api/consistency',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});

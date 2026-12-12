@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your account | FinQuant Labs</title>
+<meta name="description" content="Your FinQuant Labs account: AI allowance, plan and top-ups.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://www.finquantlabs.live/account.html">
+<style>
+:root{--bg:#050914;--card:#101a2c;--ink:#e6eeeb;--mut:#9aa8b8;--line:#25324a;--eq:#3fc2a6;--warn:#e8a64a;--bad:#ff8a80;box-sizing:border-box}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:920px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:24px;margin:0 0 6px;font-weight:600}h2{font-size:17px;margin:0 0 8px;font-weight:600}
+.sub{color:var(--mut);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:14px}
+.bar{height:10px;border-radius:99px;background:#1c2840;overflow:hidden;margin:10px 0 6px}.bar i{display:block;height:100%;background:var(--eq)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.plan{border:1px solid var(--line);border-radius:10px;padding:16px 18px}.plan.on{border-color:var(--eq)}
+.price{font-size:26px;font-weight:600;margin:4px 0}.price small{font-size:14px;color:var(--mut);font-weight:500}
+ul{margin:8px 0 0;padding-left:20px;color:var(--mut)}li{margin:3px 0}
+button{font:inherit;border:1px solid var(--line);background:#16233a;color:var(--ink);padding:10px 16px;border-radius:7px;cursor:pointer;min-height:44px}
+button.go{background:#2f6bff;border-color:transparent;color:#fff;font-weight:600}
+button:disabled{opacity:.5;cursor:not-allowed}
+.note{color:var(--mut);font-size:13.5px;margin:8px 0 0}.ok{color:var(--eq)}.w{color:var(--warn)}.bad{color:var(--bad)}
+.pill{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 10px;border-radius:99px;border:1px solid currentColor;margin-left:8px;vertical-align:2px}
+[hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="site.css">
+<script src="site.js" data-active="none" defer></script>
+</head>
+<body><main>
+<h1>Your account</h1>
+<p class="sub">Your AI allowance, plan and top-ups. The calculators stay free; the allowance covers the tools where AI reads documents.</p>
+<div id="msg" class="card" hidden></div>
+
+<div class="card" id="use">
+ <h2>AI use this month <span class="pill" id="planPill">Free</span></h2>
+ <div class="bar" aria-hidden="true"><i id="barFill" style="width:0"></i></div>
+ <p id="useTxt" class="note" style="margin:0">Loading…</p>
+ <p id="topTxt" class="note"></p>
+ <p class="note">One AI request is one read of a document: a consistency check or a lease uses about one, a small company’s disclosure review about four. Requests that fail are not counted.</p>
+</div>
+
+<div class="card" id="verify" hidden>
+ <h2>Confirm your email</h2>
+ <p class="note" style="margin-top:0">Before you subscribe or use a plan, confirm the email is yours. We send a one-time sign-in link; it also signs you in on any other device.</p>
+ <div class="row"><button class="go" id="send">Email me a sign-in link</button><span id="sendSt" class="note" style="margin:0"></span></div>
+</div>
+
+<div class="card" id="buy">
+ <h2>Plans</h2>
+ <div class="plans">
+  <div class="plan" id="pFree"><b>Free</b><p class="price">£0</p><ul><li>All the calculators</li><li>The browser-only audit tools</li><li id="freeN">10 AI requests a month</li></ul></div>
+  <div class="plan" id="pPro"><b>FinQuant Pro</b><p class="price" id="proPrice">£19<small> a month</small></p><ul><li id="proN">100 AI requests a month</li><li>Top-ups when you need more</li><li>Cancel any time from the billing page</li></ul>
+   <div class="row"><button class="go" id="upgrade">Subscribe</button></div></div>
+  <div class="plan" id="pTop"><b>Top-up</b><p class="price" id="topPrice">£10<small> one-off</small></p><ul><li id="topN">50 extra AI requests</li><li>Used after your monthly allowance</li><li>Never expire</li></ul>
+   <div class="row"><button id="topup">Buy a top-up</button></div></div>
+ </div>
+ <div class="row"><button id="portal" hidden>Manage billing and invoices</button><span id="buySt" class="note" style="margin:0"></span></div>
+ <p class="note">Payments are handled by Stripe. FinQuant Labs never sees your card details.</p>
+</div>
+</main>
+<script>
+(function(){
+ const $=s=>document.querySelector(s),LS='abacus-gate';
+ const ERR={verify_first:'Confirm your email first.',billing_not_configured:'Paid plans are not switched on yet.',already_subscribed:'You already have FinQuant Pro.',no_billing_account:'There is no billing account yet.',mail_not_configured:'Email sign-in is not switched on yet.',mail_failed:'The email could not be sent. Try again in a minute.',mail_limit:'Too many links today. Try again tomorrow.',stripe_failed:'Stripe did not respond. Try again.',link_invalid:'That sign-in link has expired or was already used. Ask for a new one below.'};
+ const msg=(t,cl)=>{const m=$('#msg');m.hidden=!t;m.className='card '+(cl||'');m.textContent=t||''};
+ async function call(body){const r=await fetch('/api/billing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(ERR[j.error]||('Error '+r.status));return j}
+ async function load(){
+  let st;try{st=await call({action:'status'})}catch(e){$('#useTxt').textContent=e.message;return}
+  const pro=st.plan==='pro',pct=Math.min(100,Math.round(100*st.used/Math.max(1,st.allowance)));
+  $('#planPill').textContent=pro?'FinQuant Pro':'Free';$('#barFill').style.width=pct+'%';
+  $('#useTxt').textContent=st.enabled?`${Math.min(st.used,st.allowance)} of ${st.allowance} AI requests used this month${pro&&st.periodEnd?' · renews '+new Date(st.periodEnd).toLocaleDateString('en-GB',{day:'numeric',month:'long'}):''}.`:'Early access: the AI tools have a daily limit instead of a monthly allowance for now.';
+  $('#topTxt').textContent=st.topup?`Top-up balance: ${st.topup} AI requests (used after the monthly allowance).`:'';
+  $('#freeN').textContent=st.sizes.free+' AI requests a month';$('#proN').textContent=st.sizes.pro+' AI requests a month';$('#topN').textContent=st.sizes.topup+' extra AI requests';
+  $('#pPro').classList.toggle('on',pro);$('#pFree').classList.toggle('on',!pro);
+  $('#verify').hidden=st.verified||!st.enabled;
+  $('#upgrade').disabled=pro||!st.enabled||!st.prices.pro||!st.verified;$('#upgrade').textContent=pro?'Your current plan':'Subscribe';
+  $('#topup').disabled=!st.enabled||!st.prices.topup||!st.verified;
+  $('#portal').hidden=st.subscriptionStatus==='none'&&!st.topup;
+  if(!st.enabled)$('#buySt').textContent='Paid plans open soon.';else if(!st.verified)$('#buySt').textContent='Confirm your email above to subscribe or top up.';
+  return st}
+ $('#send').onclick=async()=>{$('#send').disabled=true;$('#sendSt').textContent='Sending…';try{const r=await call({action:'send_link'});$('#sendSt').textContent=`Sent to ${r.sentTo}. Open the link on this device or any other.`}catch(e){$('#sendSt').textContent=e.message;$('#send').disabled=false}};
+ const go=kind=>async e=>{e.target.disabled=true;$('#buySt').textContent='Opening secure checkout…';try{const r=await call(kind==='portal'?{action:'portal'}:{action:'checkout',kind});location.href=r.url}catch(err){$('#buySt').textContent=err.message;e.target.disabled=false}};
+ $('#upgrade').onclick=go('pro');$('#topup').onclick=go('topup');$('#portal').onclick=go('portal');
+ const q=new URLSearchParams(location.search);
+ function start(){
+  if(q.get('paid')){msg(q.get('paid')==='pro'?'Thank you. Your subscription is being confirmed; this page updates in a few seconds.':'Thank you. Your top-up is being added; this page updates in a few seconds.','ok');history.replaceState(null,'','account.html');
+   let n=0;const t=setInterval(async()=>{const st=await load();if(++n>10||(st&&(st.plan==='pro'||st.topup)))clearInterval(t)},3000)}
+  else if(q.get('cancelled')){msg('Checkout cancelled. Nothing was charged.');history.replaceState(null,'','account.html')}
+  if(window.AbacusGate&&AbacusGate.user)load();else{const t=setInterval(()=>{if(window.AbacusGate&&AbacusGate.user){clearInterval(t);load()}},800)}}
+ function loadGate(){const s=document.createElement('script');s.src='signin.js';s.onload=start;document.body.appendChild(s)}
+ // a sign-in link from the email: turn it into a verified session before the sign-in form appears
+ const m=/(?:^|[#&])signin=([A-Za-z0-9_.-]+)/.exec(location.hash);
+ if(m){history.replaceState(null,'','account.html');
+  fetch('/api/billing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'verify',token:m[1]})}).then(r=>r.json().then(j=>({r,j}))).then(({r,j})=>{
+   if(r.ok&&j.token){try{localStorage.setItem(LS,JSON.stringify({token:j.token,exp:j.exp,uid:j.uid,dataUse:j.dataUse}))}catch(e){}msg('Email confirmed. You are signed in on this device.','ok')}
+   else msg(ERR[j.error]||'That sign-in link did not work.','bad');loadGate()}).catch(()=>{msg('That sign-in link did not work.','bad');loadGate()})}
+ else loadGate();
+})();
+</script>
+</body></html>
