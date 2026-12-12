@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://finquantlabs.live/sitemap.xml
+Sitemap: https://www.finquantlabs.live/sitemap.xml

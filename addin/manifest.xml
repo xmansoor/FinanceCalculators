@@ -12,11 +12,11 @@
   <DefaultLocale>en-GB</DefaultLocale>
   <DisplayName DefaultValue="FinQuant Labs Audit Tools"/>
   <Description DefaultValue="Journal entry testing and tax note checks for UK auditors, run inside Excel. Your data stays in the workbook: nothing is uploaded and no AI is used."/>
-  <IconUrl DefaultValue="https://finquantlabs.live/addin/assets/icon-32.png"/>
-  <HighResolutionIconUrl DefaultValue="https://finquantlabs.live/addin/assets/icon-64.png"/>
-  <SupportUrl DefaultValue="https://finquantlabs.live/addin.html"/>
+  <IconUrl DefaultValue="https://www.finquantlabs.live/addin/assets/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://www.finquantlabs.live/addin/assets/icon-64.png"/>
+  <SupportUrl DefaultValue="https://www.finquantlabs.live/addin.html"/>
   <AppDomains>
-    <AppDomain>https://finquantlabs.live</AppDomain>
+    <AppDomain>https://www.finquantlabs.live</AppDomain>
   </AppDomains>
   <Hosts>
     <Host Name="Workbook"/>
@@ -27,7 +27,7 @@
     </Sets>
   </Requirements>
   <DefaultSettings>
-    <SourceLocation DefaultValue="https://finquantlabs.live/addin/taskpane.html"/>
+    <SourceLocation DefaultValue="https://www.finquantlabs.live/addin/taskpane.html"/>
   </DefaultSettings>
   <Permissions>ReadWriteDocument</Permissions>
   <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
@@ -73,14 +73,14 @@
     </Hosts>
     <Resources>
       <bt:Images>
-        <bt:Image id="Icon.16" DefaultValue="https://finquantlabs.live/addin/assets/icon-16.png"/>
-        <bt:Image id="Icon.32" DefaultValue="https://finquantlabs.live/addin/assets/icon-32.png"/>
-        <bt:Image id="Icon.80" DefaultValue="https://finquantlabs.live/addin/assets/icon-80.png"/>
+        <bt:Image id="Icon.16" DefaultValue="https://www.finquantlabs.live/addin/assets/icon-16.png"/>
+        <bt:Image id="Icon.32" DefaultValue="https://www.finquantlabs.live/addin/assets/icon-32.png"/>
+        <bt:Image id="Icon.80" DefaultValue="https://www.finquantlabs.live/addin/assets/icon-80.png"/>
       </bt:Images>
       <bt:Urls>
-        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://finquantlabs.live/addin.html"/>
-        <bt:Url id="Commands.Url" DefaultValue="https://finquantlabs.live/addin/commands.html"/>
-        <bt:Url id="Taskpane.Url" DefaultValue="https://finquantlabs.live/addin/taskpane.html"/>
+        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://www.finquantlabs.live/addin.html"/>
+        <bt:Url id="Commands.Url" DefaultValue="https://www.finquantlabs.live/addin/commands.html"/>
+        <bt:Url id="Taskpane.Url" DefaultValue="https://www.finquantlabs.live/addin/taskpane.html"/>
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="GetStarted.Title" DefaultValue="FinQuant Labs Audit Tools are ready"/>
